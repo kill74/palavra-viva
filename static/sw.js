@@ -1,19 +1,14 @@
 /* Service worker do Palavra Viva: leitura offline das palavras, imagens e áudios. */
-const NOME = 'palavra-viva-v1';
-const ESSENCIAIS = [
-  './',
-  './404.html',
-  './manifest.webmanifest',
-  './favicon.svg',
-  './apple-touch-icon.png'
-];
-
+const NOME = 'palavra-viva-v2';
+// A lista é gerada a partir do manifesto do léxico por scripts/gerar-precache.ts.
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
-    caches.open(NOME)
-      .then((cache) => Promise.all(
-        ESSENCIAIS.map((caminho) => cache.add(caminho).catch(() => undefined))
-      ))
+    fetch('./sw-recursos.json')
+      .then((resposta) => resposta.json())
+      .catch(() => [])
+      .then((recursos) => caches.open(NOME).then((cache) => Promise.all(
+        recursos.map((caminho) => cache.add(caminho).catch(() => undefined))
+      )))
       .then(() => self.skipWaiting())
   );
 });

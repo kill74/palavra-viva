@@ -52,6 +52,9 @@ jobs:
       - name: Isolamento da demonstração
         run: node scripts/verificar-isolamento-demo.mjs
 
+      - name: Validar léxico e proveniência
+        run: MODO_PRODUCAO=1 deno task lexico:validar
+
       - name: Testes de segurança
         run: node scripts/testes-seguranca.mjs
 
