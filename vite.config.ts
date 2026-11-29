@@ -55,6 +55,15 @@ export default defineConfig({
       prerender: servidor ? { entries: [] } : { entries: ['*'], handleHttpError: 'fail' }
     })
   ],
+  // Na build com servidor o código de demonstração não é empacotado:
+  // o alias troca o módulo por uma versão que falha se for usada.
+  resolve: servidor
+    ? {
+        alias: {
+          '#lib/demo/codigo': new URL('./src/lib/demo/codigo-vazio.ts', import.meta.url).pathname
+        }
+      }
+    : {},
   define: {
     'import.meta.env.VITE_MODO_SERVIDOR': JSON.stringify(servidor ? '1' : '0')
   },

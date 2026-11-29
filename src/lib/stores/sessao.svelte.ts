@@ -2,9 +2,6 @@ import { dados } from '#lib/stores/dados.svelte';
 
 const CHAVE = 'palavra-viva:sessao:v1';
 
-/** Código de demonstração para a área do professor. Não é segurança real. */
-export const CODIGO_DEMONSTRACAO = '1234';
-
 export type Perfil = 'professor' | 'crianca';
 
 type EstadoGuardado = {
