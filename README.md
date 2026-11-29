@@ -720,12 +720,17 @@ static/
 - **Métricas de campo.** A área da professora mostra tempos (médio, mediano e 90.º
   percentil) e uso de ajudas, agregados e sem identificadores de crianças. Não há
   envio para serviços externos nem recolha de dados pessoais.
+- **Léxico com manifesto e validação.** Cada palavra tem proveniência, licença e
+  estado de validação num manifesto tipado. `deno task lexico:validar` falha em CI
+  se faltar um ficheiro, houver duplicados após normalização NFC, falta texto
+  alternativo ou licença, ou uma entrada `pendente` entrar em produção. A
+  pré-cache do service worker é gerada a partir do manifesto.
 - **Histórico de versões dos recursos.** Cada alteração guarda a versão anterior
   em SQLite; a biblioteca da professora permite consultar e reverter. O histórico
   respeita o escopo da turma e não entra na cópia JSON.
-- **Melhorias prioritárias:** expansão do léxico com novas ilustrações e áudios
-  validados. (Email de recuperação, concorrência otimista, métricas de campo,
-  modo offline/PWA e histórico de versões já implementados.)
+- **Melhorias prioritárias:** concluídas, com a ressalva de que novas palavras
+  com áudio sintetizado exigem o modelo Piper `pt_PT-tugão-medium` e revisão
+  humana antes de passarem a `validado`.
 
 ---
 
