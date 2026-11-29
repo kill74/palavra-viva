@@ -1,5 +1,5 @@
 /** Utilitários de segurança partilhados pela base de dados e pela autenticação. */
-import { argon2idAsync } from '@noble/hashes/argon2';
+import { argon2idAsync } from '@noble/hashes/argon2.js';
 
 const SAL_TAMANHO = 16;
 const CHAVE_TAMANHO = 32;
