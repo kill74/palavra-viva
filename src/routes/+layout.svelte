@@ -12,6 +12,7 @@
 
   import { MODO_SERVIDOR } from '#lib/ambiente';
   import { pararAudio } from '#lib/utils/audio';
+  import { registarServiceWorker } from '#lib/utils/service-worker';
 
   let { children, data } = $props();
 
@@ -42,6 +43,7 @@
       return;
     }
     void dados.carregar().then(() => sessao.carregar());
+    registarServiceWorker();
   });
   let principal = $state<HTMLElement>();
 

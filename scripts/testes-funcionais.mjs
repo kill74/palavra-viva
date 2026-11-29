@@ -160,6 +160,28 @@ await caso('Página 404', async () => {
   ignorarErrosConsola = false;
 });
 
+await caso('Service worker permite navegação offline', async () => {
+  const contextoOffline = await navegador.newContext();
+  try {
+    const paginaOffline = await contextoOffline.newPage();
+    await paginaOffline.goto(BASE, { waitUntil: 'networkidle' });
+    await paginaOffline.waitForFunction(
+      () => navigator.serviceWorker.controller !== null,
+      null,
+      { timeout: 15000 }
+    );
+    await paginaOffline.waitForTimeout(800);
+    await contextoOffline.setOffline(true);
+    const resposta = await paginaOffline.reload({ waitUntil: 'domcontentloaded' });
+    if (!resposta || !resposta.ok()) throw new Error('A página não abriu offline.');
+    if (!(await paginaOffline.title()).includes('Palavra Viva')) {
+      throw new Error('Conteúdo offline inválido.');
+    }
+  } finally {
+    await contextoOffline.close();
+  }
+});
+
 await caso('Sem erros na consola', async () => {
   if (errosConsola.length > 0) throw new Error(errosConsola.join(' | ').slice(0, 300));
 });
