@@ -6,6 +6,7 @@
   import { dados } from '#lib/stores/dados.svelte';
   import { sessao } from '#lib/stores/sessao.svelte';
   import { dataCurta, descarregar, hora, plural } from '#lib/utils/formato';
+  import { formatarDuracao, metricasDeCampo } from '#lib/utils/metricas';
   import { criarCopia, validarCopia } from '#lib/utils/backup';
   import { MODO_SERVIDOR } from '#lib/ambiente';
   import EditorCrianca from '#lib/components/EditorCrianca.svelte';
@@ -113,6 +114,9 @@
   }
 
   const stats = $derived(dados.estatisticas());
+  const campo = $derived(
+    metricasDeCampo(dados.sessoes.flatMap((s) => s.respostas))
+  );
   const porAprovar = $derived(dados.recursosPorAprovar());
   const aprovados = $derived(dados.recursos.filter((r) => r.estado === 'aprovado').length);
 
@@ -242,6 +246,22 @@
         <strong class="resumo__valor">{stats.sessoes}</strong>
         <span class="resumo__nota">{stats.ajudas} {plural(stats.ajudas, 'ajuda usada', 'ajudas usadas')}</span>
       </div>
+    </div>
+
+    <div class="campo" aria-label="Métricas de campo agregadas">
+      <h3>Métricas de campo</h3>
+      <p>
+        Tempos e ajudas agregados, sem nomes nem identificadores de crianças. Servem para
+        acompanhar o percurso, não para avaliar ou classificar ninguém.
+      </p>
+      <dl>
+        <div><dt>Tempo médio</dt><dd>{formatarDuracao(campo.tempoMedioMs)}</dd></div>
+        <div><dt>Tempo mediano</dt><dd>{formatarDuracao(campo.tempoMedianoMs)}</dd></div>
+        <div><dt>90.º percentil</dt><dd>{formatarDuracao(campo.tempoP90Ms)}</dd></div>
+        <div><dt>Respostas com ajuda</dt><dd>{campo.percentagemAjudas}% ({campo.comAjudas} de {campo.respostas})</dd></div>
+        <div><dt>Áudio usado</dt><dd>{campo.comAudio} {plural(campo.comAudio, 'vez', 'vezes')}</dd></div>
+        <div><dt>Acerto à primeira</dt><dd>{campo.primeirasTentativas} {plural(campo.primeirasTentativas, 'resposta', 'respostas')}</dd></div>
+      </dl>
     </div>
   </div>
 </section>
@@ -417,6 +437,51 @@
 {/if}
 
 <style>
+  .campo {
+    margin-top: 1.4rem;
+    padding: 1.1rem 1.2rem;
+    border: 1.5px solid var(--linha);
+    border-radius: var(--raio-ficha);
+    background: var(--papel-alto);
+  }
+
+  .campo h3 {
+    margin: 0 0 0.3rem;
+    font-size: var(--texto-destaque);
+  }
+
+  .campo p {
+    margin: 0 0 0.8rem;
+    color: var(--tinta-suave);
+    font-size: var(--texto-s);
+  }
+
+  .campo dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.5rem 1rem;
+    margin: 0;
+  }
+
+  .campo dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px dashed var(--linha);
+  }
+
+  .campo dt {
+    font-size: var(--texto-s);
+  }
+
+  .campo dd {
+    margin: 0;
+    font-weight: 700;
+    font-size: var(--texto-s);
+    white-space: nowrap;
+  }
+
   .contexto {
     display: flex;
     align-items: center;
