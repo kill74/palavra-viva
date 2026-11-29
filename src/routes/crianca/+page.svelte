@@ -9,10 +9,12 @@
   import { parametroUrl } from '#lib/utils/consulta';
   import { dataCurta, plural } from '#lib/utils/formato';
   import { proximoRecurso } from '#lib/utils/recomendacao';
+  import { palavrasLidas } from '#lib/utils/caderno';
   import Caderno from '#lib/components/Caderno.svelte';
   import MapaAventura from '#lib/components/MapaAventura.svelte';
   import Conquistas from '#lib/components/Conquistas.svelte';
   import EstadoVazio from '#lib/components/EstadoVazio.svelte';
+  import FraseDia from '#lib/components/FraseDia.svelte';
   import Icone from '#lib/components/Icone.svelte';
   import Ilustracao from '#lib/components/Ilustracao.svelte';
 
@@ -60,6 +62,9 @@
   const sessoes = $derived(selecionada ? dados.sessoesDaCrianca(selecionada.id) : []);
   const proximaAtividade = $derived(
     selecionada ? proximoRecurso(selecionada, dados.recursos, dados.sessoes) : undefined
+  );
+  const palavrasLidasDaCrianca = $derived(
+    selecionada ? palavrasLidas(sessoes, selecionada) : []
   );
 </script>
 
@@ -218,6 +223,10 @@
 
       <div class="caderno">
         <Caderno crianca={selecionada} {sessoes} />
+      </div>
+
+      <div class="frase-dia">
+        <FraseDia palavras={palavrasLidasDaCrianca} />
       </div>
 
       {#if sessoes.length > 0}
@@ -608,7 +617,8 @@
   }
 
   .mapa-crianca,
-  .caderno {
+  .caderno,
+  .frase-dia {
     margin-top: 1.2rem;
   }
 
