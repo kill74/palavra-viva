@@ -163,7 +163,7 @@ export class RepositorioDb implements Repositorio {
   ): void {
     for (const c of estado.criancas) {
       // `utilizador_id` e `turma_id` pertencem à conta e não são enviados pelo
-      // browser: atualizamos só os campos pedagógicos.
+      // navegador: atualizamos só os campos pedagógicos.
       db.prepare(`UPDATE criancas SET nome=?, idade=?, fase=?, cor=?, nota=?,
         palavras_trabalhadas=? WHERE id=?`)
         .run(c.nome, c.idade, c.fase, c.cor, c.nota,

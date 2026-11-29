@@ -34,7 +34,7 @@
 
   onMount(() => {
     // No servidor a sessão e os dados já vêm de `locals`. A store passa a
-    // gravar através da API, e não no localStorage do browser.
+    // gravar através da API, e não no localStorage do navegador.
     if (MODO_SERVIDOR) {
       dados.usarRepositorio(new RepositorioServidor());
       return;
@@ -58,7 +58,7 @@
 
   /**
    * Guarda das áreas reservadas. Feita no cliente porque o site é
-   * pré-renderizado: um redirect no servidor não teria a sessão do browser.
+   * pré-renderizado: um redirect no servidor não teria a sessão do navegador.
    * As páginas públicas ('/' e '/metodo') e '/entrar' ficam sempre abertas.
    */
   $effect(() => {

@@ -97,7 +97,7 @@
       </div>
       <div>
         <h2>Professora</h2>
-        <p>Perfil ligado a este browser. Sessão de demonstração.</p>
+        <p>Perfil ligado a este navegador. Sessão de demonstração.</p>
         <dl class="dados">
           <div><dt>Perfil</dt><dd>Professora</dd></div>
           <div><dt>Sessão</dt><dd>{sessao.perfil ?? 'Não iniciada'}</dd></div>
@@ -163,19 +163,19 @@
         </div>
 
         {#if data.doisFatores?.ativo}
-          <p class="dica-2fa">A tua conta pede um código da app de autenticação ao entrar.</p>
+          <p class="dica-2fa">A tua conta pede um código da aplicação de autenticação ao entrar.</p>
           <button type="button" class="botao botao--perigo botao--pequeno" onclick={parar2fa}>
             Desativar verificação
           </button>
         {:else if segredo}
           <ol class="passos-2fa">
-            <li>Abre a app de autenticação e adiciona esta conta.</li>
+            <li>Abre a aplicação de autenticação e adiciona esta conta.</li>
             <li>Usa este código secreto: <code>{segredo}</code></li>
-            <li>Ou abre <a href={uri} class="link">esta ligação</a> na app.</li>
+            <li>Ou abre <a href={uri} class="link">esta ligação</a> na aplicação.</li>
             <li>Depois escreve o código de 6 dígitos para confirmar.</li>
           </ol>
           <div class="campo-2fa">
-            <label for="codigo-2fa">Código da app</label>
+            <label for="codigo-2fa">Código da aplicação</label>
             <input id="codigo-2fa" bind:value={codigo2fa} inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
             <button type="button" class="botao botao--primario botao--pequeno" onclick={confirmar2fa}>Confirmar</button>
           </div>
@@ -197,7 +197,7 @@
 
     <p class="nota-final">
       <Icone nome="escudo" tamanho={16} />
-      Os registos são fictícios e ficam apenas neste browser.
+      Os registos são fictícios e ficam apenas neste navegador.
     </p>
   </div>
 </section>

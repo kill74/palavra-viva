@@ -38,7 +38,7 @@ export const LIMITES = [
       'As ilustrações e as frases são revistas, o que reduz o risco de erros, mas limita a variedade. Uma API em tempo real exigiria validação adicional.'
   },
   {
-    titulo: 'Os dados ficam neste browser',
+    titulo: 'Os dados ficam neste navegador',
     texto:
       'Não há contas nem servidor. A turma é fictícia e os registos servem para demonstrar o percurso, não para uso escolar real.'
   },

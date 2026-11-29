@@ -1,6 +1,6 @@
 /**
  * Logout: apaga a sessão na base de dados e remove o cookie HttpOnly.
- * Fazemos as duas coisas para que nem o servidor nem o browser guardem
+ * Fazemos as duas coisas para que nem o servidor nem o navegador guardem
  * uma credencial já inválida.
  */
 import { redirect } from '@sveltejs/kit';

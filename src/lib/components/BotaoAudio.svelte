@@ -1,4 +1,4 @@
-<!-- Botão de áudio reutilizável: mostra o estado "a tocar" e trata falhas de reprodução do browser. -->
+<!-- Botão de áudio reutilizável: mostra o estado "a tocar" e trata falhas de reprodução do navegador. -->
 <script lang="ts">
   import { tocarAudio } from '#lib/utils/audio';
   import Icone from './Icone.svelte';

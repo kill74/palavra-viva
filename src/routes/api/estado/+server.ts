@@ -1,7 +1,7 @@
 /**
  * Sincronização de estado no modo servidor.
  *
- * A store do browser usa este endpoint sempre que uma alteração é feita.
+ * A store do navegador usa este endpoint sempre que uma alteração é feita.
  * O corpo é validado como uma cópia completa e gravado dentro do escopo da
  * sessão: nenhum ID de criança ou turma é aceite do cliente.
  */

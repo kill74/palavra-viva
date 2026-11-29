@@ -14,7 +14,7 @@ type EstadoGuardado = {
 };
 
 /**
- * Sessão simulada, guardada apenas no browser.
+ * Sessão simulada, guardada apenas no navegador.
  *
  * O objetivo é separar os dois percursos (professor / criança) e dar um
  * contexto claro ao cabeçalho. Não há autenticação nem dados pessoais reais:
@@ -121,7 +121,7 @@ class Sessao {
     this.saindo = false;
   }
 
-  /** Verdadeiro quando o estado guardado no browser já foi lido. */
+  /** Verdadeiro quando o estado guardado no navegador já foi lido. */
   get pronta(): boolean {
     return this.carregada;
   }

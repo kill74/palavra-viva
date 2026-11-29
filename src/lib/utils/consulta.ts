@@ -1,10 +1,10 @@
 /**
- * Reads a query parameter from the browser URL.
+ * Lê um parâmetro da consulta no URL do navegador.
  *
- * Call this from `onMount` (or another client-only path). Reading
- * `page.url.searchParams` during prerender throws `url_search_unavailable_prerender`,
- * and reading `window.location` during SSR is impossible, so pages start from a
- * neutral state and hydrate the requested value after mount.
+ * Chamar a partir de `onMount` (ou outro caminho apenas no cliente). Ler
+ * `page.url.searchParams` durante a pré-renderização lança `url_search_unavailable_prerender`,
+ * e ler `window.location` durante SSR é impossível, pelo que as páginas começam
+ * num estado neutro e hidratam o valor pedido após a montagem.
  */
 export function parametroUrl(nome: string): string | null {
   if (typeof window === 'undefined') return null;

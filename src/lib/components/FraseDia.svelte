@@ -1,7 +1,7 @@
 <!--
   "A minha frase de hoje": frase curta composta a partir das palavras já lidas
   pela criança. O botão de áudio usa a gravação de referência quando existe e
-  recorre à síntese de voz do browser (pt-PT) como alternativa.
+  recorre à síntese de voz do navegador (pt-PT) como alternativa.
 -->
 <script lang="ts">
   import { obterPalavra } from '#lib/data/palavras';
@@ -32,9 +32,9 @@
       const ok = await tocarAudio(audioReferencia);
       if (ok) return;
     }
-    // Fallback: síntese de voz do browser, apenas se disponível.
+    // Fallback: síntese de voz do navegador, apenas se disponível.
     if (typeof speechSynthesis === 'undefined') {
-      erroAudio = 'O áudio não está disponível neste browser.';
+      erroAudio = 'O áudio não está disponível neste navegador.';
       return;
     }
     speechSynthesis.cancel();

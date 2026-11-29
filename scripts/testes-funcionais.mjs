@@ -14,8 +14,8 @@ const casos = [];
 const errosConsola = [];
 let ignorarErrosConsola = false;
 
-const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
-const contexto = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const navegador = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
+const contexto = await navegador.newContext({ viewport: { width: 1280, height: 900 } });
 // As áreas reservadas exigem sessão simulada. Definimo-la antes de cada
 // navegação, tal como o tema, para os testes continuarem a exercitar as
 // páginas reais e não o redirecionamento para /entrar.
@@ -164,7 +164,7 @@ await caso('Sem erros na consola', async () => {
   if (errosConsola.length > 0) throw new Error(errosConsola.join(' | ').slice(0, 300));
 });
 
-await browser.close();
+await navegador.close();
 
 const resumo = {
   data: new Date().toISOString(),

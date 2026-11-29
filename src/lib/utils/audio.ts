@@ -19,7 +19,7 @@ export function pararAudio(): void {
 
 /**
  * Toca um ficheiro de áudio e devolve se a reprodução começou.
- * O browser pode recusar `play()` seminteração do utilizador — nesse caso
+ * O navegador pode recusar `play()` seminteração do utilizador — nesse caso
  * devolvemos `false` em vez de lançar a exceção.
  */
 export async function tocarAudio(src: string): Promise<boolean> {

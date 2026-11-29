@@ -29,14 +29,14 @@ const rotas = [
   { nome: 'erro', caminho: '/rota-inexistente/' }
 ];
 
-const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
+const navegador = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
 const resultados = [];
 
 for (const tema of ['claro', 'escuro']) {
   for (const rota of rotas) {
     // Contexto novo por combinação: garante tema e sessão corretos sem
     // deixar que uma navegação altere o estado da seguinte.
-    const contexto = await browser.newContext();
+    const contexto = await navegador.newContext();
     const perfil = rota.caminho.startsWith('/crianca') ? 'crianca' : 'professor';
     await contexto.addInitScript(({ tema, perfil }) => {
       localStorage.setItem('palavra-viva:tema', tema);
@@ -70,7 +70,7 @@ for (const tema of ['claro', 'escuro']) {
   }
 }
 
-await browser.close();
+await navegador.close();
 
 const resumo = {
   data: new Date().toISOString(),

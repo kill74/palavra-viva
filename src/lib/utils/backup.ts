@@ -16,7 +16,7 @@ export type Copia = {
  * Devolvemos uma lista de problemas em português, pronta a mostrar.
  */
 export function validarCopia(texto: string): { dados?: Copia; erros: string[] } {
-  // Limite de 5 MB: impede que um ficheiro gigante bloqueie o browser.
+  // Limite de 5 MB: impede que um ficheiro gigante bloqueie o navegador.
   if (texto.length > 5 * 1024 * 1024) {
     return { erros: ['O ficheiro é demasiado grande (máximo 5 MB).'] };
   }
