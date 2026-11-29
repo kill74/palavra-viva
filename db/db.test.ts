@@ -25,7 +25,8 @@ Deno.test('base de dados: tabelas criadas e foreign keys íntegras', () => {
     "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
   ).all().map((linha) => (linha as { name: string }).name);
   for (const nome of [
-    'utilizadores', 'turmas', 'criancas', 'recursos', 'sessoes', 'escritas', 'sessoes_login'
+    'utilizadores', 'turmas', 'criancas', 'recursos', 'sessoes', 'escritas',
+    'sessoes_login', 'historico_recursos'
   ]) {
     assertEquals(tabelas.includes(nome), true, `Falta a tabela ${nome}`);
   }

@@ -32,6 +32,55 @@ function estadoComRecurso(criancaId: string): EstadoDados {
   };
 }
 
+Deno.test('RepositorioDb: edições guardam versões anteriores no histórico', async () => {
+  const db = base();
+  const ctx = { professoraId: 'p-hist' };
+  const agora = new Date().toISOString();
+  try {
+    db.prepare(`INSERT INTO utilizadores (id, email, nome, papel, password_hash, criado_em)
+      VALUES (?, ?, ?, 'professora', ?, ?)`)
+      .run('p-hist', 'hist@teste.pt', 'Hist', 'x', agora);
+    db.prepare(`INSERT INTO turmas (id, nome, professora_id, criado_em)
+      VALUES (?, ?, ?, ?)`)
+      .run('t-hist', 'Histórico', 'p-hist', agora);
+    db.prepare(`INSERT INTO utilizadores (id, email, nome, papel, password_hash, criado_em)
+      VALUES (?, ?, ?, 'crianca', ?, ?)`)
+      .run('u-hist', 'crianca-hist@teste.pt', 'Criança Histórico', 'x', agora);
+    db.prepare(`INSERT INTO criancas (id, utilizador_id, turma_id, nome, idade, fase, cor)
+      VALUES (?, ?, ?, ?, 6, 1, 'coral')`)
+      .run('c-hist', 'u-hist', 't-hist', 'Histórico');
+
+    const repositorio = new RepositorioDb();
+    const estado = estadoComRecurso('c-hist');
+    await repositorio.guardar(estado, ctx);
+    assertEquals(db.prepare('SELECT COUNT(*) AS n FROM historico_recursos WHERE recurso_id = ?')
+      .get('rec-c-hist'), { n: 0 });
+
+    const editado = structuredClone(estado);
+    editado.recursos[0].frase = 'A uva está na mesa.';
+    await repositorio.guardar(editado, ctx);
+    const versoes = db.prepare(`SELECT estado, dados FROM historico_recursos
+      WHERE recurso_id = ? ORDER BY id DESC`).all('rec-c-hist') as Array<{
+        estado: string;
+        dados: string;
+      }>;
+    assertEquals(versoes.length, 1);
+    assertEquals(versoes[0].estado, 'aprovado');
+    assertEquals((JSON.parse(versoes[0].dados) as { frase: string }).frase, 'A uva é doce.');
+
+    // Gravar o mesmo estado outra vez não cria snapshot repetido.
+    await repositorio.guardar(editado, ctx);
+    assertEquals((db.prepare('SELECT COUNT(*) AS n FROM historico_recursos WHERE recurso_id = ?')
+      .get('rec-c-hist') as { n: number }).n, 1);
+  } finally {
+    db.prepare('DELETE FROM historico_recursos WHERE crianca_id = ?').run('c-hist');
+    db.prepare('DELETE FROM recursos WHERE crianca_id = ?').run('c-hist');
+    db.prepare('DELETE FROM criancas WHERE id = ?').run('c-hist');
+    db.prepare('DELETE FROM turmas WHERE id = ?').run('t-hist');
+    db.prepare('DELETE FROM utilizadores WHERE id IN (?, ?)').run('p-hist', 'u-hist');
+  }
+});
+
 Deno.test('RepositorioDb: leitura, escrita e reposição ficam presas à turma', async () => {
   const db = base();
   const agora = new Date().toISOString();

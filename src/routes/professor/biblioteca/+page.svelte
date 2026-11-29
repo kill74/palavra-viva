@@ -14,6 +14,7 @@
   import PreviaRecurso from '#lib/components/PreviaRecurso.svelte';
   import SeloEstado from '#lib/components/SeloEstado.svelte';
   import { obterPalavra } from '#lib/data/palavras';
+  import { MODO_SERVIDOR } from '#lib/ambiente';
 
   let busca = $state('');
   let filtroCrianca = $state('todas');
@@ -25,6 +26,20 @@
   let mensagem = $state('');
   let erro = $state('');
   let aEditar = $state(false);
+  type Versao = { id: number; estado: string; criadoEm: string; dados: Recurso };
+  let versoes = $state<Versao[]>([]);
+
+  $effect(() => {
+    const id = selecionadoId;
+    versoes = [];
+    if (!id) return;
+    // A demonstração estática não tem histórico em base de dados.
+    if (!MODO_SERVIDOR) return;
+    void fetch(`/api/recursos/${encodeURIComponent(id)}/historico`)
+      .then((resposta) => resposta.ok ? resposta.json() : { versoes: [] })
+      .then((corpo: { versoes?: Versao[] }) => { versoes = corpo.versoes ?? []; })
+      .catch(() => { versoes = []; });
+  });
 
   onMount(() => {
     const pedido = parametroUrl('recurso');
@@ -123,6 +138,19 @@
     const devolvida = dados.devolverARascunho(selecionado.id);
     edicao = devolvida ?? comValidacao({ ...selecionado, estado: 'rascunho', aprovadoEm: undefined });
     mensagem = 'Recurso devolvido a rascunho. Deixa de estar visível para a criança.';
+    erro = '';
+  }
+
+  function reverter(versao: Versao) {
+    if (!selecionado) return;
+    const original = versao.dados as Recurso;
+    if (!original || original.id !== selecionado.id) return;
+    if (!window.confirm(`Voltar à versão de ${dataCurta(versao.criadoEm)}?`)) return;
+    const restaurada = comValidacao(original);
+    dados.atualizarRecurso(restaurada);
+    edicao = restaurada;
+    aEditar = false;
+    mensagem = 'Versão anterior restaurada.';
     erro = '';
   }
 
@@ -342,6 +370,22 @@
               </button>
             </div>
 
+            {#if versoes.length > 0}
+              <section class="historico" aria-label="Versões anteriores">
+                <h3>Versões anteriores</h3>
+                <ol>
+                  {#each versoes as versao (versao.id)}
+                    <li>
+                      <span>{dataCurta(versao.criadoEm)} · {versao.estado === 'aprovado' ? 'aprovado' : 'rascunho'}</span>
+                      <button type="button" class="botao botao--secundario botao--pequeno" onclick={() => reverter(versao)}>
+                        Reverter
+                      </button>
+                    </li>
+                  {/each}
+                </ol>
+              </section>
+            {/if}
+
             {#if !valido}
               <p class="aviso aviso--sol">
                 <Icone nome="alerta" tamanho={18} />
@@ -416,6 +460,33 @@
 {/if}
 
 <style>
+  .historico {
+    margin-top: 1.2rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--linha);
+  }
+
+  .historico h3 {
+    margin: 0 0 0.5rem;
+    font-size: var(--texto-destaque);
+  }
+
+  .historico ol {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .historico li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    font-size: var(--texto-s);
+  }
   .contexto {
     display: flex;
     align-items: center;

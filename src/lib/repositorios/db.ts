@@ -195,7 +195,25 @@ export class RepositorioDb implements Repositorio {
       .run(...donos, ...ids);
   }
 
+  /** Guarda a versão anterior de um recurso antes de esta ser substituída. */
+  private guardarHistorico(r: Recurso, db: DatabaseSync): void {
+    const anterior = db.prepare('SELECT * FROM recursos WHERE id = ?').get(r.id) as
+      | LinhaRecurso
+      | undefined;
+    if (!anterior) return;
+    const antes = paraRecurso(anterior);
+    // Evita snapshots repetidos de estados idênticos (aprovar/devolver já
+    // altera o estado, por isso essas transições continuam a ser registadas).
+    if (JSON.stringify(antes) === JSON.stringify(r)) return;
+    db.prepare(`INSERT INTO historico_recursos
+      (recurso_id, crianca_id, estado, criado_em, dados)
+      VALUES (?, ?, ?, ?, ?)`)
+      .run(r.id, r.criancaId, antes.estado, antes.aprovadoEm ?? antes.criadoEm,
+        JSON.stringify(antes));
+  }
+
   private inserirRecurso(r: Recurso, db: DatabaseSync = base()): void {
+    this.guardarHistorico(r, db);
     db.prepare(`INSERT OR REPLACE INTO recursos
       (id, crianca_id, palavra_id, palavra, silabas, frase, tipo, fase, opcoes,
        resposta_correta, apoios, estado, origem, prompt, modelo, criado_em,
