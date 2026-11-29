@@ -132,6 +132,15 @@ Variáveis de ambiente:
 | `CODIGO_CONVITE` | código para registar novas professoras após a primeira |
 | `PALAVRA_VIVA_HASH_MAX` | máximo de hashes Argon2id em paralelo (padrão `4`) |
 | `PALAVRA_VIVA_DEV=1` | mostra tokens de recuperação no console — **não usar em produção** |
+| `SMTP_HOST` | servidor SMTP para enviar emails de recuperação |
+| `SMTP_PORTA` | porta SMTP (padrão `465`) |
+| `SMTP_SEGURO` | `tls` (padrão), `starttls` ou `texto` — usar `texto` só em redes fechadas |
+| `SMTP_USER` / `SMTP_SENHA` | credenciais SMTP (ambas obrigatórias ou nenhuma) |
+| `SMTP_DE` | endereço do remetente dos emails de recuperação |
+
+Sem `SMTP_HOST` e `SMTP_DE`, a recuperação continua a funcionar mas não envia email;
+com `PALAVRA_VIVA_DEV=1` o token aparece no console. As mensagens são enviadas
+apenas para contas existentes e falhas de SMTP nunca são reveladas ao cliente.
 
 As passwords são guardadas com Argon2id (19 MiB, 3 passagens — mínimo OWASP com uma
 passagem extra), as sessões são opacas em
@@ -689,11 +698,12 @@ static/
 - **A demonstração estática não protege nada.** O código `1234` e o `localStorage` servem
   apenas para separar os dois percursos. Para contas reais usa a build com servidor
   (Argon2id, sessões em SQLite, cookies `HttpOnly` e autorização por perfil).
-- **Recuperação de palavra-passe por email por ligar.** No servidor, redefine contas com
+- **Recuperação de palavra-passe por email.** Com SMTP configurado, a professora recebe
+  um link válido durante 30 minutos. Sem SMTP, redefine contas com
   `deno task conta:senha`; `PALAVRA_VIVA_DEV=1` mostra tokens no console e não deve ser
   usado em produção.
 - **Concorrência entre abas da mesma conta.** A sincronização usa o estado completo da
-  aba; duas abas a editar a mesma turma podem provar a última gravação. Para várias
+  aba; duas abas a editar a mesma turma podem sobrescrever a última gravação. Para várias
   réplicas do servidor, o rate limit em memória e a fila de hashes têm de passar para
   um serviço partilhado.
 - **Dados de menores.** A escola tem de definir consentimento, prazos de retenção e

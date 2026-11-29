@@ -8,7 +8,8 @@
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
-    "@sveltejs/adapter-node": "6.0.6"
+    "@sveltejs/adapter-node": "6.0.6",
+    "nodemailer": "^10.6.1"
   },
   "devDependencies": {
     "@types/node": "26.6.6"

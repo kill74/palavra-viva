@@ -6,15 +6,22 @@ import {
   verificador
 } from '../../../../db/rate-limit.ts';
 import { eModoServidor } from '#lib/ambiente-servidor';
-import { pedirRecuperacao, redefinirPassword } from '../../../../db/autenticacao.ts';
+import { redefinirPassword } from '../../../../db/autenticacao.ts';
+import { pedirComEmail } from '../../../../db/servico-recuperacao.ts';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, url, getClientAddress }) => {
   if (!eModoServidor()) error(404, 'Não encontrado');
   const tipo = url.searchParams.get('tipo') ?? 'pedir';
   const dados = await request.formData();
-  const email = String(dados.get('email') ?? '');
-  const chave = chaveLimitador('recuperacao', getClientAddress(), email);
+  const email = String(dados.get('email') ?? 'ip');
+  // Pedidos inválidos com emails diferentes não podem contornar o limite.
+  const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const chave = chaveLimitador(
+    'recuperacao',
+    getClientAddress(),
+    emailValido ? email : 'ip'
+  );
 
   if (tipo === 'pedir') {
     if (!verificador(chave).permitido) {
@@ -23,8 +30,15 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
         { status: 429 }
       );
     }
-    await pedirRecuperacao(email);
-    registarFalha(chave);
+    // Um email vazio ou malformado é abuso: conta como tentativa falhada.
+    // Um pedido válido, mesmo para conta inexistente, não deve bloquear a
+    // professora legítima — a resposta é sempre idêntica.
+    if (!emailValido) {
+      registarFalha(chave);
+    } else {
+      limparSucesso(chave);
+    }
+    await pedirComEmail(email, url);
     // Mensagem idêntica quer a conta exista quer não.
     return Response.json({ ok: true, mensagem: 'Se a conta existir, foi criado um pedido de recuperação.' });
   }
