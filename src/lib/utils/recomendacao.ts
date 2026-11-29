@@ -70,30 +70,34 @@ export function conquistas(sessoes: Sessao[], criancaId: string) {
   return [
     {
       id: 'primeira-palavra',
-      titulo: 'Primeira palavra',
-      descricao: 'Concluíste uma sessão.',
+      titulo: 'Exploradora de Sons',
+      descricao: 'Fizeste a tua primeira viagem pelo mapa.',
       icon: 'livro' as const,
+      simbolo: '🔎',
       desbloqueada: resumo.sessoes >= 1
     },
     {
       id: 'leo-sozinha',
-      titulo: 'Leio sozinha',
-      descricao: 'Acertaste 5 vezes à primeira.',
+      titulo: 'Leio com Calma',
+      descricao: 'Leste cinco palavras sem ajuda.',
       icon: 'check-circulo' as const,
+      simbolo: '🌟',
       desbloqueada: resumo.autonomas >= 5
     },
     {
       id: 'nao-desisti',
-      titulo: 'Não desisti',
-      descricao: 'Tentaste outra vez após um erro.',
+      titulo: 'Amiga das Tentativas',
+      descricao: 'Não desististe quando foi difícil.',
       icon: 'refresh' as const,
+      simbolo: '💪',
       desbloqueada: resumo.tentativas > resumo.respostas
     },
     {
       id: 'exploradora',
-      titulo: 'Exploradora',
-      descricao: 'Experimentaste 3 tipos de atividade.',
+      titulo: 'Amiga das Sílabas',
+      descricao: 'Visitaste três ilhas diferentes.',
       icon: 'silabas' as const,
+      simbolo: '🧩',
       desbloqueada: resumo.tiposDistintos >= 3
     }
   ];
