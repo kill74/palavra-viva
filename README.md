@@ -717,6 +717,10 @@ static/
 - **Modo offline/PWA.** A versão estática regista um service worker: palavras,
   ilustrações, áudios e páginas já visitadas abrem sem rede. As rotas `/api/` e a
   área reservada com base de dados nunca são cacheadas.
+- **Dados de menores.** Inventário, retenção configurável com purga agendável,
+  exportação e apagamento por criança/turma e auditoria sem dados pessoais em
+  `docs/protecao-de-dados.md`. A escola define consentimento, prazos e
+  responsável antes de usar com turmas reais.
 - **Escala horizontal.** Decisão registada em `docs/adr/0001-escala-horizontal.md`:
   réplica única com failover, com `RateLimiter` e `HashQueue` encapsulados para
   migração futura. As chaves de limite são hashed (sem IP ou email em claro),

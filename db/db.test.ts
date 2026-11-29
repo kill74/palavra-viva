@@ -26,7 +26,7 @@ Deno.test('base de dados: tabelas criadas e foreign keys íntegras', () => {
   ).all().map((linha) => (linha as { name: string }).name);
   for (const nome of [
     'utilizadores', 'turmas', 'criancas', 'recursos', 'sessoes', 'escritas',
-    'sessoes_login', 'historico_recursos'
+    'sessoes_login', 'historico_recursos', 'auditoria_dados'
   ]) {
     assertEquals(tabelas.includes(nome), true, `Falta a tabela ${nome}`);
   }

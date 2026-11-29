@@ -207,6 +207,18 @@ try {
   const entrada = await fetch(`${BASE}/entrar/`, { headers: { Cookie: cookie } }).then((x) => x.text());
   caso('Rate limit ativo', entrada.includes('Demasiadas tentativas'));
 
+  // Métricas agregadas não podem conter identificadores de crianças.
+  const entradaProf = await post('/api/entrar?tipo=entrar',
+    'email=professora%40palavraviva.pt&password=professora2026%21');
+  const cookieProf = (entradaProf.headers.get('set-cookie') ?? '').split(';')[0];
+  const htmlProfessor = await fetch(`${BASE}/professor/`, {
+    headers: { ...(cookieProf ? { Cookie: cookieProf } : {}) }
+  }).then((x) => x.text()).catch(() => '');
+  const inicio = htmlProfessor.indexOf('Métricas de campo agregadas');
+  const bloco = inicio < 0 ? '' : htmlProfessor.slice(inicio, inicio + 3000);
+  caso('Metricas sem identificadores de criancas',
+    bloco.length > 0 && !bloco.includes('c-alice') && !bloco.includes('rec-alice'));
+
   // Histórico de recursos exige sessão de professora e não expõe outras turmas.
   const historicoSemSessao = await fetch(
     `${BASE}/api/recursos/rec-alice-galinha/historico`

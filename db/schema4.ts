@@ -1,0 +1,2 @@
+/** Migração 004 gerada a partir de db/migrations/004_auditoria_retencao.sql. */
+export const MIGRACAO_AUDITORIA = "-- Registo de auditoria de operações de dados. Nunca contém dados pessoais: apenas a operação, contagens e a data.\nCREATE TABLE IF NOT EXISTS auditoria_dados (\n  id         INTEGER PRIMARY KEY AUTOINCREMENT,\n  operacao   TEXT NOT NULL,\n  alvo_tipo  TEXT NOT NULL,\n  registos   INTEGER NOT NULL DEFAULT 0,\n  executado_em TEXT NOT NULL\n);\n";
