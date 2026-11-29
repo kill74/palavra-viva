@@ -47,6 +47,19 @@ export function alternarParaReler(criancaId: string, palavraId: string): string[
   return lista;
 }
 
+/** Data da primeira vez que a criança acertou a palavra sozinha. */
+export function dataPrimeiraLeitura(sessoes: Sessao[], palavra: string): string | undefined {
+  const encontradas = sessoes
+    .flatMap((s) => s.respostas)
+    .filter((r) => r.palavra === palavra && r.acertouPrimeira)
+    .map((r) => r.recursoId);
+  if (encontradas.length === 0) return undefined;
+  const sessao = [...sessoes]
+    .sort((a, b) => a.fim.localeCompare(b.fim))
+    .find((s) => s.respostas.some((r) => encontradas.includes(r.recursoId)));
+  return sessao?.fim;
+}
+
 /** Palavras que a criança já acertou numa sessão, por ordem de ocorrência. */
 export function palavrasLidas(sessoes: Sessao[], crianca: Crianca): string[] {
   const vistas = new Set<string>();

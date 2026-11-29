@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert';
 import type { Crianca, Sessao } from '#lib/data/tipos';
-import { palavrasLidas } from './caderno.ts';
+import { dataPrimeiraLeitura, palavrasLidas } from './caderno.ts';
 
 const crianca: Crianca = {
   id: 'alice', nome: 'Alice', idade: 6, fase: 3,
@@ -31,4 +31,13 @@ Deno.test('palavrasLidas: apenas acertos à primeira e sem repetições', () => 
 Deno.test('palavrasLidas: ignora sessões de outra criança', () => {
   const alheia = sessao('2026-01-03', [['casa', true]]);
   assertEquals(palavrasLidas([{ ...alheia, criancaId: 'benjamim' }], crianca), []);
+});
+
+Deno.test('dataPrimeiraLeitura: devolve a data da primeira sessão com acerto', () => {
+  const sessoes = [
+    sessao('2026-01-02T10:00:00.000Z', [['uva', true]]),
+    sessao('2026-01-01T10:00:00.000Z', [['uva', true]])
+  ];
+  assertEquals(dataPrimeiraLeitura(sessoes, 'uva'), '2026-01-01T10:00:00.000Z');
+  assertEquals(dataPrimeiraLeitura(sessoes, 'ausente'), undefined);
 });
