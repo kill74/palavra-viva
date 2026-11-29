@@ -125,6 +125,8 @@ export type ResultadoLogin = {
   utilizador?: Utilizador;
   erro?: string;
   requer2fa?: boolean;
+  /** Presente quando é preciso verificar o segundo fator. */
+  utilizadorId?: string;
 };
 
 export async function entrar(
@@ -143,11 +145,11 @@ export async function entrar(
 
   // Segundo fator: só professores podem ativá-lo, e só quando configurado.
   if (linha.papel === 'professora' && linha.totp_ativo === 1 && linha.totp_secret) {
-    if (!codigo2fa) return { requer2fa: true };
+    if (!codigo2fa) return { requer2fa: true, utilizadorId: linha.id };
     const { verificarTotp } = await import('./totp.ts');
     const validoTotp = await verificarTotp(linha.totp_secret, codigo2fa);
     if (!validoTotp && !(await verificarCodigoRecuperacao(linha.id, codigo2fa))) {
-      return { erro: 'Código de verificação inválido.' };
+      return { erro: 'Código de verificação inválido.', utilizadorId: linha.id };
     }
   }
 

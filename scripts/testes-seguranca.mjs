@@ -115,12 +115,49 @@ try {
   let r = await post('/api/entrar?tipo=entrar',
     'email=alice%40palavraviva.pt&password=alice2026%21&destino=%2Fprofessor%40evil.com');
   caso('Open redirect bloqueado', r.headers.get('location') === '/crianca/');
+  const cookieSessao = (r.headers.get('set-cookie') ?? '').split(';')[0];
 
-  const aviso = (resposta) => resposta.headers.getSetCookie?.().join('; ') ?? '';
+  const aviso = (resposta) =>
+    decodeURIComponent(
+      resposta.headers.get('set-cookie') ??
+      resposta.headers.getSetCookie?.().join('; ') ??
+      ''
+    );
 
   r = await post('/api/entrar?tipo=registar',
     'email=novo%40x.pt&nome=Novo&password=SenhaForte123&papel=crianca');
   caso('Registo publico de crianca recusado', aviso(r).includes('pv_aviso'));
+
+  // Rate limit do registo: 6 tentativas com passwords fracas devem ser travadas.
+  for (let i = 0; i < 6; i++) {
+    await post('/api/entrar?tipo=registar',
+      `email=abuso${i}%40x.pt&nome=Abuso&password=fraca&papel=professora`);
+  }
+  r = await post('/api/entrar?tipo=registar',
+    'email=abuso-final%40x.pt&nome=Abuso&password=fraca&papel=professora');
+  caso('Rate limit de registo ativo',
+    aviso(r).includes('Demasiados pedidos'));
+
+  // Corpo gigante devolve 413 antes de ser lido para memória.
+  const gigante = await fetch(`${BASE}/api/estado`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: BASE,
+      ...(cookieSessao ? { Cookie: cookieSessao } : {})
+    },
+    body: 'x'.repeat(6 * 1024 * 1024)
+  });
+  caso('Corpo acima de 5 MB rejeitado com 413', gigante.status === 413);
+
+  // Recuperação de password com limite de pedidos.
+  for (let i = 0; i < 6; i++) {
+    await post('/api/recuperar?tipo=pedir', `email=alice%40palavraviva.pt&n=${i}`);
+  }
+  r = await post('/api/recuperar?tipo=pedir', 'email=alice%40palavraviva.pt');
+  const corpoRec = await r.json().catch(() => ({}));
+  caso('Rate limit de recuperacao ativo',
+    String(corpoRec.erro ?? '').includes('Demasiados pedidos'));
 
   r = await post('/api/entrar?tipo=registar',
     'email=novo%40x.pt&nome=Novo&password=SenhaForte123&papel=professora');

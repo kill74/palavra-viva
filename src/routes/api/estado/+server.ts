@@ -9,6 +9,7 @@ import { error } from '@sveltejs/kit';
 import { RepositorioDb } from '#lib/repositorios/db';
 import { contextoDoUtilizador } from '#lib/autorizacao/contexto';
 import { validarCopia } from '#lib/utils/backup';
+import { exigirTamanho } from '#lib/utils/limite-body';
 import type { RequestHandler } from './$types';
 
 function estadoDoCorpo(texto: string) {
@@ -24,6 +25,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 
 export const PUT: RequestHandler = async ({ request, locals }) => {
   const contexto = contextoDoUtilizador(locals);
+  exigirTamanho(request);
   const estado = estadoDoCorpo(await request.text());
   try {
     await new RepositorioDb().guardar(estado, contexto);

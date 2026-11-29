@@ -10,6 +10,18 @@ const JANELA_MS = 15 * 60 * 1000;
 const LIMITE = 5;
 const registos = new Map<string, Entrada>();
 
+/** Prefixos que isolam os fluxos, para que falhas de um não bloqueiem outro. */
+export type TipoLimite = 'login' | 'registo' | 'recuperacao' | '2fa';
+
+/** Constrói uma chave estável e sem ambiguidade entre identificadores. */
+export function chaveLimitador(
+  tipo: TipoLimite,
+  ip: string,
+  identificador: string
+): string {
+  return `${tipo}:${ip}:${identificador.trim().toLocaleLowerCase('pt-PT')}`;
+}
+
 export function verificador(chave: string, agora = Date.now()): {
   permitido: boolean;
   restantes: number;
