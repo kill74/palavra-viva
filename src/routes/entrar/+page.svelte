@@ -4,7 +4,8 @@
   import { onMount } from 'svelte';
   import EstadoVazio from '#lib/components/EstadoVazio.svelte';
   import Icone from '#lib/components/Icone.svelte';
-  import { CODIGO_DEMONSTRACAO, sessao, type Perfil } from '#lib/stores/sessao.svelte';
+  import { sessao, type Perfil } from '#lib/stores/sessao.svelte';
+  import { CODIGO_DEMONSTRACAO } from '#lib/demo/codigo';
   import { dados } from '#lib/stores/dados.svelte';
   import { parametroUrl } from '#lib/utils/consulta';
   import { MODO_SERVIDOR } from '#lib/ambiente';
@@ -188,7 +189,7 @@
             aria-describedby={erro ? 'erro-codigo' : 'dica-codigo'}
             onkeydown={digitar}
           />
-          <p id="dica-codigo" class="dica">Nesta demonstração, o código é <strong>1234</strong>.</p>
+          <p id="dica-codigo" class="dica">Nesta demonstração, o código é <strong>{CODIGO_DEMONSTRACAO}</strong>.</p>
           {#if erro}
             <p id="erro-codigo" class="erro" role="alert" aria-live="assertive">
               <Icone nome="alerta" tamanho={17} /> {erro}

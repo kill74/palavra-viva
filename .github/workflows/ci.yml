@@ -49,6 +49,9 @@ jobs:
       - name: Construir o servidor com base de dados
         run: deno task build:server
 
+      - name: Isolamento da demonstração
+        run: node scripts/verificar-isolamento-demo.mjs
+
       - name: Testes de segurança
         run: node scripts/testes-seguranca.mjs
 

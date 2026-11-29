@@ -13,6 +13,7 @@
     "build:server": "MODO_SERVIDOR=1 deno run -A npm:vite build",
     "start": "MODO_SERVIDOR=1 ORIGIN=http://localhost:3000 PORT=3000 node servidor/index.js",
     "test:seguranca": "MODO_SERVIDOR=1 deno run -A npm:vite build && node scripts/testes-seguranca.mjs",
+    "verificar:demo": "node scripts/verificar-isolamento-demo.mjs",
     "audit": "deno audit --ignore-registry-errors"
   },
   "imports": {
