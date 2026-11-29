@@ -3,6 +3,8 @@
   import { resolve } from '$app/paths';
   import { navigating, page } from '$app/state';
   import Cabecalho from '#lib/components/Cabecalho.svelte';
+  import Icone from '#lib/components/Icone.svelte';
+  import { AVISO_DEMO } from '#lib/demo/aviso';
   import Rodape from '#lib/components/Rodape.svelte';
   import { RepositorioServidor } from '#lib/repositorios/servidor';
   import { dados } from '#lib/stores/dados.svelte';
@@ -130,6 +132,13 @@
   <div class="progresso-navegacao" aria-hidden="true"><span></span></div>
 {/if}
 
+{#if AVISO_DEMO}
+  <div class="aviso-demo" role="note">
+    <Icone nome="alerta" tamanho={16} />
+    <span>{AVISO_DEMO}</span>
+  </div>
+{/if}
+
 {#if !imersivo}
   <Cabecalho />
 {/if}
@@ -150,6 +159,19 @@
 {/if}
 
 <style>
+  .aviso-demo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.4rem 1rem;
+    background: var(--coral-fundo);
+    color: var(--tinta);
+    font-size: var(--texto-s);
+    font-weight: 700;
+    text-align: center;
+  }
+
   .aviso-conflito {
     display: flex;
     flex-wrap: wrap;

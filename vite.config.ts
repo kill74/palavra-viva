@@ -60,7 +60,8 @@ export default defineConfig({
   resolve: servidor
     ? {
         alias: {
-          '#lib/demo/codigo': new URL('./src/lib/demo/codigo-vazio.ts', import.meta.url).pathname
+          '#lib/demo/codigo': new URL('./src/lib/demo/codigo-vazio.ts', import.meta.url).pathname,
+          '#lib/demo/aviso': new URL('./src/lib/demo/aviso-vazio.ts', import.meta.url).pathname
         }
       }
     : {},
