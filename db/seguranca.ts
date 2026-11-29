@@ -26,21 +26,42 @@ const configurado = Number(
 );
 const LIMITE_HASHES = Number.isInteger(configurado) && configurado > 0 ? configurado : 4;
 
-let hashesAtivos = 0;
-const aguardando: Array<() => void> = [];
+/** Fila com concorrência limitada, timeout e contrapressão. */
+export interface HashQueue {
+  executar<T>(operacao: () => Promise<T>): Promise<T>;
+}
 
-async function comLimite<T>(operacao: () => Promise<T>): Promise<T> {
-  if (hashesAtivos >= LIMITE_HASHES) {
-    await new Promise<void>((liberar) => aguardando.push(liberar));
-  }
-  hashesAtivos++;
-  try {
-    return await operacao();
-  } finally {
-    hashesAtivos--;
-    aguardando.shift()?.();
+const TEMPO_LIMITE_MS = 15_000;
+const MAX_AGUARDANDO = 100;
+
+export class FilaHashesMemoria implements HashQueue {
+  private ativos = 0;
+  private readonly aguardando: Array<() => void> = [];
+
+  async executar<T>(operacao: () => Promise<T>): Promise<T> {
+    if (this.aguardando.length >= MAX_AGUARDANDO) {
+      throw new Error('Demasiados pedidos de autenticação. Tenta novamente mais tarde.');
+    }
+    if (this.ativos >= LIMITE_HASHES) {
+      await new Promise<void>((liberar) => this.aguardando.push(liberar));
+    }
+    this.ativos++;
+    try {
+      return await Promise.race([
+        operacao(),
+        new Promise<never>((_, rejeitar) =>
+          setTimeout(() => rejeitar(new Error('A verificação demorou demasiado.')), TEMPO_LIMITE_MS)
+        )
+      ]);
+    } finally {
+      this.ativos--;
+      this.aguardando.shift()?.();
+    }
   }
 }
+
+/** Instância partilhada. Substituir aqui na migração para serviço comum. */
+export const filaHashes: HashQueue = new FilaHashesMemoria();
 
 function paraBase64(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes));
@@ -60,7 +81,7 @@ function comparaConstante(a: Uint8Array, b: Uint8Array): boolean {
 /** Cria um hash Argon2id com sal aleatório: `argon2id$t$m$p$salt$hash`. */
 export async function hashPassword(password: string): Promise<string> {
   const sal = crypto.getRandomValues(new Uint8Array(SAL_TAMANHO));
-  const chave = await comLimite(() => argon2idAsync(password, sal, {
+  const chave = await filaHashes.executar(() => argon2idAsync(password, sal, {
     t: ARGON_T,
     m: ARGON_M,
     p: ARGON_P,
@@ -84,7 +105,7 @@ export async function verificarPassword(password: string, guardado: string): Pro
     if (![t, m, p].every(Number.isInteger) || t < 1 || m < 8 || p < 1) return false;
     const sal = deBase64(partes[4]);
     const esperado = deBase64(partes[5]);
-    const obtido = await comLimite(() => argon2idAsync(password, sal, {
+    const obtido = await filaHashes.executar(() => argon2idAsync(password, sal, {
       t, m, p, dkLen: esperado.length, maxmem: m * 2 * 1024, asyncTick: 10
     }));
     return comparaConstante(obtido, esperado);
@@ -92,7 +113,7 @@ export async function verificarPassword(password: string, guardado: string): Pro
   if (partes[0] === 'pbkdf2' && partes.length === 3) {
     const sal = deBase64(partes[1]);
     const esperado = deBase64(partes[2]);
-    const obtido = await comLimite(() => derivarPbkdf2(password, sal));
+    const obtido = await filaHashes.executar(() => derivarPbkdf2(password, sal));
     return comparaConstante(obtido, esperado);
   }
   return false;

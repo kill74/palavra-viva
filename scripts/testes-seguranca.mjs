@@ -190,6 +190,9 @@ try {
   const corpoRec = await r.json().catch(() => ({}));
   caso('Rate limit de recuperacao ativo',
     String(corpoRec.erro ?? '').includes('Demasiados pedidos'));
+  const retryAfter = r.headers.get('retry-after');
+  caso('Rate limit devolve Retry-After',
+    Boolean(retryAfter) && Number(retryAfter) >= 1 && Number(retryAfter) <= 900);
 
   r = await post('/api/entrar?tipo=registar',
     'email=novo%40x.pt&nome=Novo&password=SenhaForte123&papel=professora');
