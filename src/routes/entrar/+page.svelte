@@ -34,7 +34,7 @@
 
   /**
    * Só aceitamos caminhos internos que comecem por uma barra e não contenham
-   * barras invertidas (que alguns browsers tratam como equivalente a `/`).
+   * barras invertidas (que alguns navegadores tratam como equivalente a `/`).
    * Isto impede que um `destino` manipulado abra um site externo.
    */
   const destinoSeguro = $derived(
@@ -101,7 +101,7 @@
   <title>Entrar — Palavra Viva</title>
   <meta
     name="description"
-    content="Entrar no Palavra Viva como professora ou como criança. Demonstração com dados fictícios guardados apenas neste browser."
+    content="Entrar no Palavra Viva como professora ou como criança. Demonstração com dados fictícios guardados apenas neste navegador."
   />
 </svelte:head>
 
@@ -138,7 +138,7 @@
                 <strong>Sou professora</strong>
                 <span>Preparo as atividades e acompanho a turma.</span>
               </span>
-              <Icone nome="seta" tamanho={20} />
+              <span class="opcao__seta" aria-hidden="true"><Icone nome="seta" tamanho={20} /></span>
             </button>
 
             <button type="button" class="opcao opcao--crianca" onclick={abrirEscolhaCrianca}>
@@ -147,7 +147,7 @@
                 <strong>Sou criança</strong>
                 <span>Vou escolher o meu nome e ler uma palavra.</span>
               </span>
-              <Icone nome="seta" tamanho={20} />
+              <span class="opcao__seta" aria-hidden="true"><Icone nome="seta" tamanho={20} /></span>
             </button>
           </div>
         </div>
@@ -309,6 +309,8 @@
   }
 
   .entrar__cartao {
+    justify-self: center;
+    width: 100%;
     padding: clamp(1.4rem, 3vw, 2.2rem);
     border: 2px solid var(--linha-forte);
     border-radius: var(--raio-ficha);
@@ -342,6 +344,7 @@
   .opcoes {
     display: grid;
     gap: 0.8rem;
+    margin-inline: auto;
   }
 
   .opcao {
@@ -374,8 +377,11 @@
     box-shadow: 4px 4px 0 var(--sombra-ficha);
   }
 
-  .opcao :global(svg:last-child) {
+  .opcao__seta {
+    display: grid;
+    place-items: center;
     flex: none;
+    align-self: center;
     margin-left: auto;
   }
 

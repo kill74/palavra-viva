@@ -44,7 +44,7 @@ async function esperarServidor() {
   throw new Error('O servidor não arrancou.');
 }
 
-let browser;
+let navegador;
 try {
   await esperarServidor();
 
@@ -172,9 +172,9 @@ try {
   const entrada = await fetch(`${BASE}/entrar/`, { headers: { Cookie: cookie } }).then((x) => x.text());
   caso('Rate limit ativo', entrada.includes('Demasiadas tentativas'));
 
-  // 4. IDOR no browser
-  browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
-  const pagina = await (await browser.newContext()).newPage();
+  // 4. IDOR no navegador
+  navegador = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
+  const pagina = await (await navegador.newContext()).newPage();
   await pagina.goto(`${BASE}/entrar/`, { waitUntil: 'networkidle' });
   await pagina.getByRole('button', { name: /Sou professora/ }).click();
   await pagina.locator('#email-conta').fill('benjamim@palavraviva.pt');
@@ -184,7 +184,7 @@ try {
   await pagina.goto(`${BASE}/crianca/sessao/?crianca=alice`, { waitUntil: 'networkidle' });
   caso('IDOR removido', !pagina.url().includes('crianca=alice'));
 } finally {
-  await browser?.close();
+  await navegador?.close();
   servidor.kill();
   rmSync(dir, { recursive: true, force: true });
 }

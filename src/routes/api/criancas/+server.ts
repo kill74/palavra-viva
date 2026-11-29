@@ -25,7 +25,7 @@ async function autorizar(locals: App.Locals, criancaId?: string): Promise<string
   return contexto.professoraId;
 }
 
-/** Grava a criança na BD da professora (sem depender da store do browser). */
+/** Grava a criança na BD da professora (sem depender da store do navegador). */
 async function gravarCrianca(
   professoraId: string,
   crianca: Crianca

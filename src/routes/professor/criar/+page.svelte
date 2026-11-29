@@ -142,7 +142,7 @@
       copiado = true;
       setTimeout(() => (copiado = false), 2200);
     } catch {
-      erro = 'O browser não permitiu copiar. Seleciona o texto do prompt.';
+      erro = 'O navegador não permitiu copiar. Seleciona o texto do prompt.';
     }
   }
 </script>
@@ -176,7 +176,7 @@
           rascunho até a aprovares. A criança nunca vê o que ainda não foi revisto.
         </p>
         <p class="pagina__nota">
-          <Icone nome="escudo" tamanho={15} /> A proposta é preparada antes da aula. Nada é enviado para fora do browser.
+          <Icone nome="escudo" tamanho={15} /> A proposta é preparada antes da aula. Nada é enviado para fora do navegador.
         </p>
       </div>
     </div>

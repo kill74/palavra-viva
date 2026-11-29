@@ -50,7 +50,7 @@
       const confirmar = window.confirm(
         MODO_SERVIDOR
           ? 'Substituir todos os dados da turma pela cópia escolhida? Os registos atuais serão perdidos.'
-          : 'Substituir todos os dados deste browser pela cópia escolhida? Os registos atuais serão perdidos.'
+          : 'Substituir todos os dados deste navegador pela cópia escolhida? Os registos atuais serão perdidos.'
       );
       if (!confirmar) return;
       if (MODO_SERVIDOR) {
@@ -216,7 +216,7 @@
           </p>
         {/if}
         <p class="pagina__nota">
-          <Icone nome="escudo" tamanho={15} /> Turma fictícia de demonstração. Os dados ficam neste browser.
+          <Icone nome="escudo" tamanho={15} /> Turma fictícia de demonstração. Os dados ficam neste navegador.
         </p>
       </div>
     </div>

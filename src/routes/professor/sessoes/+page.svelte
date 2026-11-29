@@ -190,7 +190,7 @@
       </select>
     </div>
     <p class="filtro-nota">
-      <Icone nome="escudo" tamanho={15} /> Dados fictícios guardados neste browser.
+      <Icone nome="escudo" tamanho={15} /> Dados fictícios guardados neste navegador.
     </p>
   </div>
 

@@ -35,7 +35,7 @@
 
   <div class="container rodape__fim">
     <p>Protótipo académico de Design de Sistemas Interativos · 2026</p>
-    <p>Turma, nomes e registos são fictícios. Os dados ficam apenas neste browser.</p>
+    <p>Turma, nomes e registos são fictícios. Os dados ficam apenas neste navegador.</p>
   </div>
 </footer>
 
