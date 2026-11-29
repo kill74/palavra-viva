@@ -713,12 +713,15 @@ static/
   humana.
 - **LCP mobile simulado.** A pontuação de desempenho cumpre ≥95; o LCP mobile do Lighthouse
   é influenciado pela simulação Slow 4G. Em desktop é 0,5 s.
+- **Modo offline/PWA.** A versão estática regista um service worker: palavras,
+  ilustrações, áudios e páginas já visitadas abrem sem rede. As rotas `/api/` e a
+  área reservada com base de dados nunca são cacheadas.
 - **Métricas de campo.** A área da professora mostra tempos (médio, mediano e 90.º
   percentil) e uso de ajudas, agregados e sem identificadores de crianças. Não há
   envio para serviços externos nem recolha de dados pessoais.
 - **Melhorias prioritárias:** expansão do léxico com novas ilustrações e áudios
-  validados, modo offline/PWA e histórico de versões dos recursos. (Email de
-  recuperação, concorrência otimista e métricas de campo já implementados.)
+  validados e histórico de versões dos recursos. (Email de recuperação,
+  concorrência otimista, métricas de campo e modo offline/PWA já implementados.)
 
 ---
 
