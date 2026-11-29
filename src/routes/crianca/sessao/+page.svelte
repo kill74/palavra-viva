@@ -19,6 +19,8 @@
   import { idCurto } from '#lib/utils/formato';
   import { tocarAudio } from '#lib/utils/audio';
   import { mesmoTexto } from '#lib/utils/similaridade';
+  import Pipu from '#lib/components/Pipu.svelte';
+  import { falaPipu, type EstadoPipu } from '#lib/data/pipu';
   import BotaoAudio from '#lib/components/BotaoAudio.svelte';
   import FichaPalavra from '#lib/components/FichaPalavra.svelte';
   import Icone from '#lib/components/Icone.svelte';
@@ -85,6 +87,19 @@
   let atividadeAtualId = $state('');
 
   const atividade = $derived(fila[indice]);
+
+  // O Pipu comenta o momento sem interferir nas respostas: é apenas
+  // apresentação. O passo dá variedade determinística às falas.
+  const estadoPipu = $derived<EstadoPipu>(
+    terminou ? 'fim' :
+    resultado === 'certo' ? 'certo' :
+    resultado === 'errado' ? 'quase' :
+    resultado === 'revelado' ? 'revelado' :
+    indice === 0 && respostas.length === 0 ? 'acolher' : 'pensar'
+  );
+  const falaPipuAtual = $derived(
+    crianca ? falaPipu(estadoPipu, crianca.nome, indice) : ''
+  );
   const palavra = $derived(
     atividade ? obterPalavra(atividade.palavraId) : obterPalavra('menina')
   );
@@ -451,6 +466,9 @@
   {:else if atividade}
     <main class="palco" aria-labelledby="pergunta">
       <div class="palco__interior">
+        <div class="pipu-sessao">
+          <Pipu estado={estadoPipu} mensagem={falaPipuAtual} />
+        </div>
         <div class="etapa">
           <span class="etapa__numero">{String(indice + 1).padStart(2, '0')}</span>
           <span class="etapa__texto">{NOMES_TIPO[atividade.tipo]} · {NOMES_FASE[atividade.fase]}</span>
@@ -923,6 +941,10 @@
     flex-direction: column;
     gap: 0.75rem;
     width: min(100%, 58rem);
+  }
+
+  .pipu-sessao {
+    margin-bottom: 0.4rem;
   }
 
   .etapa {
