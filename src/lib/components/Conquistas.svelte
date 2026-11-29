@@ -32,7 +32,8 @@
     {#each lista as conquista (conquista.id)}
       <li class:desbloqueada={conquista.desbloqueada}>
         <span class="medalha" aria-hidden="true">
-          <Icone nome={conquista.icon} tamanho={24} />
+          <span class="medalha__simbolo">{conquista.simbolo}</span>
+          <span class="medalha__brilho"></span>
         </span>
         <span class="texto">
           <strong>{conquista.titulo}</strong>
@@ -125,6 +126,7 @@
   }
 
   .medalha {
+    position: relative;
     display: grid;
     place-items: center;
     width: 2.6rem;
@@ -135,10 +137,32 @@
     color: var(--tinta-suave);
   }
 
+  .medalha__simbolo { font-size: 1.4rem; line-height: 1; filter: grayscale(0.8); }
+  .desbloqueada .medalha__simbolo { filter: none; }
+
   .desbloqueada .medalha {
     border-color: var(--sol);
-    background: var(--sol);
+    background: var(--sol-fundo);
     color: var(--tinta-ficha);
+  }
+
+  .medalha__brilho { display: none; }
+  .desbloqueada .medalha__brilho {
+    display: block;
+    position: absolute;
+    inset: -0.3rem;
+    border: 2px solid var(--sol);
+    border-radius: var(--raio-circulo);
+    animation: brilhar 1.8s ease-in-out infinite;
+  }
+
+  @keyframes brilhar {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.08); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .desbloqueada .medalha__brilho { animation: none; opacity: 0.8; }
   }
 
   .texto {
