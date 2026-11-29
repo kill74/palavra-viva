@@ -121,7 +121,8 @@ Contas de demonstração: `professora@palavraviva.pt` / `professora2026!` e
 `alice@palavraviva.pt` / `alice2026!` (as restantes seguem o mesmo padrão).
 **Não deixes estas contas num servidor acessível à escola.**
 
-Variáveis de ambiente:
+Variáveis de ambiente (modelo completo em `.env.example`; copiar para `.env` e
+preencher, sem nunca versionar valores reais):
 
 | Variável | Para que serve |
 | :--- | :--- |
