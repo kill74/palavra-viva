@@ -2,12 +2,14 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { ESQUEMA_INICIAL } from './schema.ts';
 import { MIGRACAO_2FA } from './schema2.ts';
+import { MIGRACAO_HISTORICO } from './schema3.ts';
 
 type Migração = { nome: string; sql: string };
 
 const MIGRACOES: Migração[] = [
   { nome: '001_inicial', sql: ESQUEMA_INICIAL },
-  { nome: '002_2fa', sql: MIGRACAO_2FA }
+  { nome: '002_2fa', sql: MIGRACAO_2FA },
+  { nome: '003_historico_recursos', sql: MIGRACAO_HISTORICO }
 ];
 
 /** Aplica apenas as migrações ainda não registadas, em ordem. */

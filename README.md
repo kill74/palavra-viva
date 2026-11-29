@@ -719,9 +719,12 @@ static/
 - **Métricas de campo.** A área da professora mostra tempos (médio, mediano e 90.º
   percentil) e uso de ajudas, agregados e sem identificadores de crianças. Não há
   envio para serviços externos nem recolha de dados pessoais.
+- **Histórico de versões dos recursos.** Cada alteração guarda a versão anterior
+  em SQLite; a biblioteca da professora permite consultar e reverter. O histórico
+  respeita o escopo da turma e não entra na cópia JSON.
 - **Melhorias prioritárias:** expansão do léxico com novas ilustrações e áudios
-  validados e histórico de versões dos recursos. (Email de recuperação,
-  concorrência otimista, métricas de campo e modo offline/PWA já implementados.)
+  validados. (Email de recuperação, concorrência otimista, métricas de campo,
+  modo offline/PWA e histórico de versões já implementados.)
 
 ---
 

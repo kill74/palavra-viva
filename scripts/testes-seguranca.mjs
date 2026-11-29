@@ -204,6 +204,12 @@ try {
   const entrada = await fetch(`${BASE}/entrar/`, { headers: { Cookie: cookie } }).then((x) => x.text());
   caso('Rate limit ativo', entrada.includes('Demasiadas tentativas'));
 
+  // Histórico de recursos exige sessão de professora e não expõe outras turmas.
+  const historicoSemSessao = await fetch(
+    `${BASE}/api/recursos/rec-alice-galinha/historico`
+  );
+  caso('Historico exige sessao', historicoSemSessao.status === 403 || historicoSemSessao.status === 401);
+
   // 4. IDOR no navegador
   navegador = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
   const pagina = await (await navegador.newContext()).newPage();
