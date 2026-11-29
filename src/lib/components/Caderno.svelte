@@ -3,7 +3,12 @@
   import type { Crianca, Sessao } from '#lib/data/tipos';
   import { obterPalavra } from '#lib/data/palavras';
   import { dataCurta, plural } from '#lib/utils/formato';
-  import { alternarParaReler, palavrasLidas, palavrasParaReler } from '#lib/utils/caderno';
+  import {
+    alternarParaReler,
+    dataPrimeiraLeitura,
+    palavrasLidas,
+    palavrasParaReler
+  } from '#lib/utils/caderno';
   import BotaoAudio from './BotaoAudio.svelte';
   import Icone from './Icone.svelte';
   import Ilustracao from './Ilustracao.svelte';
@@ -48,12 +53,14 @@
     <ul class="palavras" aria-label="Palavras que já leste">
       {#each lidas as id (id)}
         {@const palavra = obterPalavra(id)}
+        {@const dataLeitura = dataPrimeiraLeitura(sessoes, palavra?.palavra ?? id)}
         {#if palavra}
-          <li>
+          <li class="figurinha">
             <div class="imagem"><Ilustracao {palavra} /></div>
             <div class="info">
               <strong>{palavra.palavra}</strong>
               <small>{palavra.silabas.join(' · ')}</small>
+              {#if dataLeitura}<small class="data">lida a {dataCurta(dataLeitura)}</small>{/if}
               <BotaoAudio src={palavra.audio} rotulo="Ouvir" tamanho="pequeno" variante="fantasma" />
             </div>
             <button
@@ -177,9 +184,14 @@
 
   .imagem :global(img) { display: block; width: 100%; height: auto; }
 
+  .figurinha {
+    box-shadow: 3px 3px 0 var(--sol);
+  }
+
   .info { display: grid; gap: 0.1rem; justify-items: start; }
   .info strong { font-size: var(--texto-s); }
   .info small { color: var(--tinta-fraca); font-size: var(--texto-mini); }
+  .info .data { color: var(--sucesso); font-weight: 700; }
 
   .marcar {
     grid-column: 1 / -1;
