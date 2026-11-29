@@ -10,6 +10,7 @@
     "npm:@sveltejs/kit@3.1.1": "3.1.1_@sveltejs+vite-plugin-svelte@7.3.1__svelte@5.57.3__vite@8.3.6___@types+node@26.6.6__@types+node@26.6.6_svelte@5.57.3_typescript@6.0.3_vite@8.3.6__@types+node@26.6.6_@types+node@26.6.6",
     "npm:@sveltejs/vite-plugin-svelte@7.3.1": "7.3.1_svelte@5.57.3_vite@8.3.6__@types+node@26.6.6_@types+node@26.6.6",
     "npm:@types/node@26.6.6": "26.6.6",
+    "npm:nodemailer@^10.6.1": "10.6.1",
     "npm:playwright@*": "1.65.0",
     "npm:svelte-check@*": "4.7.8_svelte@5.57.3_typescript@6.0.3",
     "npm:svelte-check@4.7.8": "4.7.8_svelte@5.57.3_typescript@6.0.3",
@@ -375,6 +376,9 @@
       "integrity": "sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==",
       "bin": true
     },
+    "nodemailer@10.6.1": {
+      "integrity": "sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g=="
+    },
     "obug@2.2.1": {
       "integrity": "sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q=="
     },
@@ -544,7 +548,8 @@
       "dependencies": [
         "npm:@noble/hashes@2.4.0",
         "npm:@sveltejs/adapter-node@6.0.6",
-        "npm:@types/node@26.6.6"
+        "npm:@types/node@26.6.6",
+        "npm:nodemailer@^10.6.1"
       ]
     }
   }

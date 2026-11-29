@@ -150,11 +150,21 @@ try {
   });
   caso('Corpo acima de 5 MB rejeitado com 413', gigante.status === 413);
 
-  // Recuperação de password com limite de pedidos.
+  // Recuperação: resposta idêntica para conta existente e inexistente.
+  const respostaExistente = await post('/api/recuperar?tipo=pedir', 'email=alice%40palavraviva.pt');
+  const respostaInexistente = await post('/api/recuperar?tipo=pedir', 'email=ninguem%40palavraviva.pt');
+  const corpoExistente = await respostaExistente.json().catch(() => ({}));
+  const corpoInexistente = await respostaInexistente.json().catch(() => ({}));
+  caso('Recuperacao nao enumera contas',
+    respostaExistente.status === respostaInexistente.status &&
+    JSON.stringify(corpoExistente) === JSON.stringify(corpoInexistente) &&
+    !JSON.stringify(corpoExistente).includes('token'));
+
+  // Pedidos válidos não bloqueiam; abuso com emails malformados é travado.
   for (let i = 0; i < 6; i++) {
-    await post('/api/recuperar?tipo=pedir', `email=alice%40palavraviva.pt&n=${i}`);
+    await post('/api/recuperar?tipo=pedir', `email=invalido${i}&dominio=x`);
   }
-  r = await post('/api/recuperar?tipo=pedir', 'email=alice%40palavraviva.pt');
+  r = await post('/api/recuperar?tipo=pedir', 'email=ultimo-invalido&dominio=x');
   const corpoRec = await r.json().catch(() => ({}));
   caso('Rate limit de recuperacao ativo',
     String(corpoRec.erro ?? '').includes('Demasiados pedidos'));

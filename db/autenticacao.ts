@@ -284,7 +284,8 @@ function modoDesenvolvimento(): boolean {
     ambiente.Deno?.env?.get?.('PALAVRA_VIVA_DEV')) === '1';
 }
 
-export type PedidoRecuperacao = { token: string; email: string };
+/** `existe` é interno: a resposta HTTP continua idêntica quer a conta exista quer não. */
+export type PedidoRecuperacao = { token: string; email: string; existe: boolean };
 
 /**
  * Cria um token de recuperação. Não revela se o email existe: devolve sempre
@@ -300,7 +301,7 @@ export async function pedirRecuperacao(email: string): Promise<PedidoRecuperacao
 
   if (!linha) {
     // Não gravamos nada: a resposta é idêntica à de uma conta existente.
-    return { token, email: limpo };
+    return { token, email: limpo, existe: false };
   }
 
   db.prepare('DELETE FROM tokens_recuperacao WHERE utilizador_id = ? AND usado_em IS NULL')
@@ -316,7 +317,7 @@ export async function pedirRecuperacao(email: string): Promise<PedidoRecuperacao
   if (modoDesenvolvimento()) {
     console.log(`[palavra-viva] Recuperação para ${linha.email}: token ${token}`);
   }
-  return { token, email: linha.email };
+  return { token, email: linha.email, existe: true };
 }
 
 /** Verifica um token de recuperação. */
