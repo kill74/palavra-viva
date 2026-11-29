@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { RepositorioDb } from '#lib/repositorios/db';
 import { contextoDaProfessora } from '#lib/autorizacao/contexto';
 import { validarCopia } from '#lib/utils/backup';
+import { exigirTamanho } from '#lib/utils/limite-body';
 import type { RequestHandler } from './$types';
 
 /** Só professoras podem exportar/importar, e apenas a sua própria turma. */
@@ -16,6 +17,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const contexto = contextoDaProfessora(locals);
+  exigirTamanho(request);
   let texto: string;
   try {
     texto = await request.text();

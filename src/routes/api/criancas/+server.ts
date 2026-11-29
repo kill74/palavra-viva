@@ -2,7 +2,8 @@ import { error } from '@sveltejs/kit';
 import type { Crianca } from '#lib/data/tipos';
 import {
   atualizarContaCrianca,
-  criarContaCrianca
+  criarContaCrianca,
+  validarPassword
 } from '../../../../db/autenticacao.ts';
 import { RepositorioDb } from '#lib/repositorios/db';
 import { contextoDaProfessora } from '#lib/autorizacao/contexto';
@@ -61,6 +62,20 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (!dados?.crianca?.id || !dados.crianca.nome || !dados.email || !dados.password) {
     return Response.json({ erro: 'Faltam dados da criança ou da conta.' }, { status: 400 });
   }
+  // Validar a conta ANTES de gravar a criança: se a validação falhar depois,
+  // ficaria um registo órfão sem utilizador associado.
+  const errosConta = validarPassword(dados.password);
+  const email = dados.email.trim().toLocaleLowerCase('pt-PT');
+  if (errosConta.length > 0 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return Response.json(
+      { erro: errosConta.join(' ') || 'Escreve um email válido.' },
+      { status: 400 }
+    );
+  }
+  if (base().prepare('SELECT id FROM utilizadores WHERE email = ?').get(email)) {
+    return Response.json({ erro: 'Já existe uma conta com esse email.' }, { status: 400 });
+  }
+
   const professorId = await autorizar(locals, dados.crianca.id);
   const alvo = await gravarCrianca(professorId, dados.crianca);
 
