@@ -1,54 +1,95 @@
 /**
- * Limitador de tentativas em memória, por chave (IP + email).
+ * Limitador de tentativas.
  *
- * Não é uma solução distribuída — para uma única instância é suficiente e
- * impede força bruta. As entradas expiradas são removidas oportunisticamente.
+ * A implementação atual é em memória e serve uma única réplica (ver
+ * docs/adr/0001-escala-horizontal.md). A interface permite trocar por uma
+ * implementação partilhada sem alterar os chamadores.
+ *
+ * As chaves são hashed: nem o IP nem o email ficam em claro em memória,
+ * logs ou mensagens de erro.
  */
-type Entrada = { tentativas: number; reiniciarEm: number };
+import { sha256 } from '@noble/hashes/sha2.js';
+
+export type TipoLimite = 'login' | 'registo' | 'recuperacao' | '2fa';
+
+export type ResultadoLimite = {
+  permitido: boolean;
+  restantes: number;
+  /** Segundos até a próxima tentativa, quando bloqueado. */
+  reTentarEmSeg: number;
+};
+
+/** Contrato para implementações locais ou partilhadas. */
+export interface RateLimiter {
+  verificar(chave: string, agora?: number): ResultadoLimite;
+  registarFalha(chave: string, agora?: number): void;
+  limparSucesso(chave: string): void;
+}
 
 const JANELA_MS = 15 * 60 * 1000;
 const LIMITE = 5;
-const registos = new Map<string, Entrada>();
 
-/** Prefixos que isolam os fluxos, para que falhas de um não bloqueiem outro. */
-export type TipoLimite = 'login' | 'registo' | 'recuperacao' | '2fa';
+type Tentativa = { em: number };
 
-/** Constrói uma chave estável e sem ambiguidade entre identificadores. */
+/** Janela deslizante em memória, com limpeza oportunista. */
+export class LimitadorMemoria implements RateLimiter {
+  private readonly tentativas = new Map<string, Tentativa[]>();
+
+  verificar(chave: string, agora = Date.now()): ResultadoLimite {
+    const anteriores = this.tentativas.get(chave) ?? [];
+    const ativas = anteriores.filter((t) => t.em > agora - JANELA_MS);
+    if (ativas.length !== anteriores.length) {
+      if (ativas.length === 0) this.tentativas.delete(chave);
+      else this.tentativas.set(chave, ativas);
+    }
+    const restantes = Math.max(0, LIMITE - ativas.length);
+    const maisAntiga = ativas[0]?.em;
+    return {
+      permitido: restantes > 0,
+      restantes,
+      reTentarEmSeg: restantes > 0 || !maisAntiga
+        ? 0
+        : Math.max(1, Math.ceil((maisAntiga + JANELA_MS - agora) / 1000))
+    };
+  }
+
+  registarFalha(chave: string, agora = Date.now()): void {
+    const ativas = (this.tentativas.get(chave) ?? []).filter((t) => t.em > agora - JANELA_MS);
+    ativas.push({ em: agora });
+    this.tentativas.set(chave, ativas);
+  }
+
+  limparSucesso(chave: string): void {
+    this.tentativas.delete(chave);
+  }
+}
+
+/** Instância partilhada pela aplicação. Substituir aqui na migração futura. */
+export const limitador: RateLimiter = new LimitadorMemoria();
+
+/**
+ * Constrói uma chave opaca e sem ambiguidade. O hash evita expor o email ou
+ * o IP em estruturas internas e mantém o tamanho fixo.
+ */
 export function chaveLimitador(
   tipo: TipoLimite,
   ip: string,
   identificador: string
 ): string {
-  return `${tipo}:${ip}:${identificador.trim().toLocaleLowerCase('pt-PT')}`;
+  const bruta = `${tipo}:${ip}:${identificador.trim().toLocaleLowerCase('pt-PT')}`;
+  const bytes = new TextEncoder().encode(bruta);
+  return `${tipo}:${Array.from(sha256(bytes), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 }
 
-export function verificador(chave: string, agora = Date.now()): {
-  permitido: boolean;
-  restantes: number;
-} {
-  limpar(agora);
-  const entrada = registos.get(chave);
-  if (!entrada || entrada.reiniciarEm <= agora) {
-    return { permitido: true, restantes: LIMITE };
-  }
-  return { permitido: entrada.tentativas < LIMITE, restantes: Math.max(0, LIMITE - entrada.tentativas) };
+/** Fachadas mantidas para os chamadores existentes. */
+export function verificador(chave: string, agora = Date.now()): ResultadoLimite {
+  return limitador.verificar(chave, agora);
 }
 
 export function registarFalha(chave: string, agora = Date.now()): void {
-  const entrada = registos.get(chave);
-  if (!entrada || entrada.reiniciarEm <= agora) {
-    registos.set(chave, { tentativas: 1, reiniciarEm: agora + JANELA_MS });
-  } else {
-    entrada.tentativas += 1;
-  }
+  limitador.registarFalha(chave, agora);
 }
 
 export function limparSucesso(chave: string): void {
-  registos.delete(chave);
-}
-
-function limpar(agora: number): void {
-  for (const [chave, entrada] of registos) {
-    if (entrada.reiniciarEm <= agora) registos.delete(chave);
-  }
+  limitador.limparSucesso(chave);
 }

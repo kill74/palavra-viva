@@ -717,6 +717,11 @@ static/
 - **Modo offline/PWA.** A versão estática regista um service worker: palavras,
   ilustrações, áudios e páginas já visitadas abrem sem rede. As rotas `/api/` e a
   área reservada com base de dados nunca são cacheadas.
+- **Escala horizontal.** Decisão registada em `docs/adr/0001-escala-horizontal.md`:
+  réplica única com failover, com `RateLimiter` e `HashQueue` encapsulados para
+  migração futura. As chaves de limite são hashed (sem IP ou email em claro),
+  a janela é deslizante, as respostas 429 incluem `Retry-After` e a fila de
+  hashes tem concorrência limitada, timeout e contrapressão.
 - **Métricas de campo.** A área da professora mostra tempos (médio, mediano e 90.º
   percentil) e uso de ajudas, agregados e sem identificadores de crianças. Não há
   envio para serviços externos nem recolha de dados pessoais.

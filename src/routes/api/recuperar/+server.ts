@@ -24,10 +24,11 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
   );
 
   if (tipo === 'pedir') {
-    if (!verificador(chave).permitido) {
+    const estadoLimite = verificador(chave);
+    if (!estadoLimite.permitido) {
       return Response.json(
         { erro: 'Demasiados pedidos. Espera um pouco antes de tentar outra vez.' },
-        { status: 429 }
+        { status: 429, headers: { 'Retry-After': String(estadoLimite.reTentarEmSeg) } }
       );
     }
     // Um email vazio ou malformado é abuso: conta como tentativa falhada.
@@ -47,8 +48,12 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
     const token = String(dados.get('token') ?? '');
     const password = String(dados.get('password') ?? '');
     const chaveToken = chaveLimitador('recuperacao', getClientAddress(), token);
-    if (!verificador(chaveToken).permitido) {
-      return Response.json({ erro: 'Demasiadas tentativas. Espera um pouco.' }, { status: 429 });
+    const estadoToken = verificador(chaveToken);
+    if (!estadoToken.permitido) {
+      return Response.json(
+        { erro: 'Demasiadas tentativas. Espera um pouco.' },
+        { status: 429, headers: { 'Retry-After': String(estadoToken.reTentarEmSeg) } }
+      );
     }
     const erros = await redefinirPassword(token, password);
     if (erros.length > 0) {
