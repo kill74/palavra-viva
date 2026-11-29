@@ -150,6 +150,28 @@ try {
   });
   caso('Corpo acima de 5 MB rejeitado com 413', gigante.status === 413);
 
+  // Concorrência otimista: GET devolve ETag e If-Match desatualizado dá 412.
+  const leitura = await fetch(`${BASE}/api/estado`, {
+    headers: { Accept: 'application/json', ...(cookieSessao ? { Cookie: cookieSessao } : {}) }
+  });
+  const etag = leitura.headers.get('etag');
+  const estadoAtual = await leitura.json().catch(() => ({}));
+  caso('GET /api/estado devolve ETag', Boolean(etag));
+  if (etag) {
+    const conflito = await fetch(`${BASE}/api/estado`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'If-Match': '"etag-inexistente"',
+        ...(cookieSessao ? { Cookie: cookieSessao } : {})
+      },
+      body: JSON.stringify(estadoAtual)
+    });
+    const corpoConflito = await conflito.json().catch(() => ({}));
+    caso('If-Match desatualizado devolve 412 com estado atual',
+      conflito.status === 412 && Boolean(corpoConflito.estado));
+  }
+
   // Recuperação: resposta idêntica para conta existente e inexistente.
   const respostaExistente = await post('/api/recuperar?tipo=pedir', 'email=alice%40palavraviva.pt');
   const respostaInexistente = await post('/api/recuperar?tipo=pedir', 'email=ninguem%40palavraviva.pt');

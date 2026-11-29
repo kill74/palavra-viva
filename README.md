@@ -703,8 +703,9 @@ static/
   `deno task conta:senha`; `PALAVRA_VIVA_DEV=1` mostra tokens no console e não deve ser
   usado em produção.
 - **Concorrência entre abas da mesma conta.** A sincronização usa o estado completo da
-  aba; duas abas a editar a mesma turma podem sobrescrever a última gravação. Para várias
-  réplicas do servidor, o rate limit em memória e a fila de hashes têm de passar para
+  aba, mas agora protege a última gravação com `ETag`/`If-Match`: se outra aba guardou
+  entretanto, recebe 412, vê os dados vencedores e um aviso. Para várias réplicas do
+  servidor, o rate limit em memória e a fila de hashes têm de passar para
   um serviço partilhado.
 - **Dados de menores.** A escola tem de definir consentimento, prazos de retenção e
   responsável pelo tratamento antes de usar com turmas reais.
@@ -712,9 +713,9 @@ static/
   humana.
 - **LCP mobile simulado.** A pontuação de desempenho cumpre ≥95; o LCP mobile do Lighthouse
   é influenciado pela simulação Slow 4G. Em desktop é 0,5 s.
-- **Melhorias prioritárias:** email de recuperação, concorrência otimista entre abas,
-  métricas de campo, expansão do léxico com novas ilustrações e áudios validados, modo
-  offline/PWA e histórico de versões dos recursos.
+- **Melhorias prioritárias:** métricas de campo, expansão do léxico com novas ilustrações
+  e áudios validados, modo offline/PWA e histórico de versões dos recursos. (Email de
+  recuperação e concorrência otimista já implementados.)
 
 ---
 
