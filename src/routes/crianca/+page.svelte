@@ -10,6 +10,7 @@
   import { dataCurta, plural } from '#lib/utils/formato';
   import { proximoRecurso } from '#lib/utils/recomendacao';
   import Caderno from '#lib/components/Caderno.svelte';
+  import MapaAventura from '#lib/components/MapaAventura.svelte';
   import Conquistas from '#lib/components/Conquistas.svelte';
   import EstadoVazio from '#lib/components/EstadoVazio.svelte';
   import Icone from '#lib/components/Icone.svelte';
@@ -152,6 +153,14 @@
             <Icone nome="play" tamanho={20} /> Começar a sessão
           </a>
         {/if}
+      </div>
+
+      <div class="mapa-crianca">
+        <MapaAventura
+          faseAtual={selecionada.fase}
+          criancaId={selecionada.id}
+          recursos={atividades}
+        />
       </div>
 
       {#if atividades.length === 0}
@@ -598,6 +607,7 @@
     justify-self: start;
   }
 
+  .mapa-crianca,
   .caderno {
     margin-top: 1.2rem;
   }
