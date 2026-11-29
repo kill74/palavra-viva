@@ -37,6 +37,8 @@
     // gravar através da API, e não no localStorage do navegador.
     if (MODO_SERVIDOR) {
       dados.usarRepositorio(new RepositorioServidor());
+      // O GET devolve também o ETag necessário às escritas otimistas.
+      void dados.carregar();
       return;
     }
     void dados.carregar().then(() => sessao.carregar());
@@ -130,6 +132,13 @@
   <Cabecalho />
 {/if}
 
+{#if dados.conflito}
+  <div class="aviso-conflito" role="status">
+    <span>Outra aba guardou alterações entretanto. Os dados mais recentes foram atualizados.</span>
+    <button type="button" onclick={() => (dados.conflito = false)}>Dispensar</button>
+  </div>
+{/if}
+
 <main id="conteudo" bind:this={principal} tabindex="-1" class:imersivo aria-busy={carregando}>
   {@render children()}
 </main>
@@ -139,6 +148,29 @@
 {/if}
 
 <style>
+  .aviso-conflito {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    padding: 0.7rem 1rem;
+    background: var(--coral-fundo);
+    color: var(--coral-texto);
+    font-size: var(--texto-s);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .aviso-conflito button {
+    padding: 0.25rem 0.6rem;
+    border: 1px solid currentColor;
+    border-radius: var(--raio-botao);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
   .progresso-navegacao {
     position: fixed;
     top: 0;

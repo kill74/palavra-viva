@@ -1,6 +1,7 @@
 import { ESCRITAS_DEMO, RECURSOS_DEMO, SESSOES_DEMO, TURMA } from '#lib/data/demo';
 import type { Crianca, Recurso, RegistoEscrita, Sessao } from '#lib/data/tipos';
 import { RepositorioLocal } from '#lib/repositorios/local';
+import { ConflitoGravacao } from '#lib/repositorios/servidor';
 import type { EstadoDados, Repositorio } from '#lib/repositorios/tipo';
 import { percentagem } from '#lib/utils/formato';
 import { comValidacao, recursoValido } from '#lib/utils/validacao';
@@ -12,6 +13,7 @@ class Dados {
   escritas = $state<RegistoEscrita[]>(structuredClone(ESCRITAS_DEMO));
   pronto = $state(false);
   persistencia = $state<'ok' | 'indisponivel'>('ok');
+  conflito = $state(false);
 
   private repositorio: Repositorio = new RepositorioLocal();
 
@@ -58,11 +60,21 @@ class Dados {
   }
 
   /** Versão aguardável, para fluxos que dependem da persistência. */
-  guardarAwait(): Promise<void> {
-    return this.repositorio.guardar(this.estado()).then(
-      () => { this.persistencia = 'ok'; },
-      () => { this.persistencia = 'indisponivel'; }
-    );
+  async guardarAwait(): Promise<void> {
+    try {
+      await this.repositorio.guardar(this.estado());
+      this.persistencia = 'ok';
+      this.conflito = false;
+    } catch (erro) {
+      if (erro instanceof ConflitoGravacao) {
+        // A outra aba ganhou: mostramos os dados vencedores e avisamos.
+        this.aplicarEstado(erro.estado);
+        this.conflito = true;
+        this.persistencia = 'ok';
+        return;
+      }
+      this.persistencia = 'indisponivel';
+    }
   }
 
   repor(): void {
