@@ -307,8 +307,12 @@ Existe um modelo comentado com todos estes passos em
 - **SvelteKit 3** com `adapter-static` e pré-renderização de todas as rotas.
 - **TypeScript 6** em modo `strict`, verificado por `svelte-check`.
 - **Vite 8** para desenvolvimento e build.
-- Na build estática não há backend: o estado vive em `localStorage`. Na build com
-  servidor, `adapter-node` + SQLite guardam os dados por conta (`src/lib/repositorios/`).
+- Na build estática não há backend: o estado vive em `localStorage`, o código de
+  demonstração é `1234` e um aviso permanente diz que não há segurança real.
+  Na build com servidor, `adapter-node` + SQLite guardam os dados por conta, com
+  Argon2id, sessões em cookies `HttpOnly` e autorização por perfil
+  (`src/lib/repositorios/`). O código e o aviso da demonstração não são
+  empacotados nesta build — verificado por `deno task verificar:demo`.
 - Imports internos com subpath imports (`#lib/...`), configurados em `package.json` e
   `tsconfig.json`, sem aliases deprecados do SvelteKit.
 
