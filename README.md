@@ -712,8 +712,10 @@ static/
   responsável pelo tratamento antes de usar com turmas reais.
 - **Voz sintetizada.** Consistente em pt-PT, mas não substitui entoação, afeto e correção
   humana.
-- **LCP mobile simulado.** A pontuação de desempenho cumpre ≥95; o LCP mobile do Lighthouse
-  é influenciado pela simulação Slow 4G. Em desktop é 0,5 s.
+- **LCP mobile simulado.** A pontuação de desempenho cumpre ≥95 nas rotas públicas.
+  O LCP mobile medido é 1,1–2,1 s (média das rotas públicas), influenciado pela
+  simulação Slow 4G. As áreas reservadas não entram na matriz do Lighthouse:
+  sem sessão redirecionam para `/entrar/` e mediria o redirect, não a página.
 - **Modo offline/PWA.** A versão estática regista um service worker: palavras,
   ilustrações, áudios e páginas já visitadas abrem sem rede. As rotas `/api/` e a
   área reservada com base de dados nunca são cacheadas.

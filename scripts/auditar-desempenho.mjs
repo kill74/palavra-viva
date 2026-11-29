@@ -1,5 +1,9 @@
 /**
- * Lighthouse nas 9 rotas × 2 perfis (mobile e desktop).
+ * Lighthouse nas rotas públicas × 2 perfis (mobile e desktop).
+ *
+ * As áreas reservadas não entram na matriz: sem sessão, redirecionam para
+ * /entrar/ e o Lighthouse mediria o redirect (≈3,5 s de LCP) em vez da página.
+ * Medir com sessão exigiria injetar localStorage no CLI, que não o suporta.
  *
  * Uso:
  *   npx vite build
@@ -10,7 +14,7 @@
  * Lighthouse penaliza em SEO; ela é verificada por axe-core e testes funcionais.
  * Requer Lighthouse 13 (usado via npx, sem dependência no projeto).
  * Os relatórios completos ficam em /tmp e não são versionados; o resumo
- * com as 64 pontuações é guardado em docs/verificacao/lighthouse.json.
+ * com as pontuações é guardado em docs/verificacao/lighthouse.json.
  */
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -51,12 +55,8 @@ const temporario = mkdtempSync(join(tmpdir(), 'palavra-viva-lh-'));
 const rotas = [
   '/',
   '/metodo/',
-  '/professor/',
-  '/professor/criar/',
-  '/professor/biblioteca/',
-  '/professor/sessoes/',
   '/crianca/',
-  '/crianca/sessao/?crianca=alice'
+  '/entrar/'
 ];
 
 const perfis = [
