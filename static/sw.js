@@ -28,6 +28,22 @@ function eApi(url) {
   return url.pathname.includes('/api/');
 }
 
+/**
+ * Rotas cujo HTML depende da sessão ou de dados pessoais. Mesmo na build
+ * estática (demo) não devem ser guardadas: um SW registado na demo continua
+ * ativo se o mesmo domínio passar a servir a build com servidor.
+ */
+function ePrivado(url) {
+  return /^\/(professor|crianca|perfil|entrar|sair|redefinir|esqueci-me)(\/|$)/.test(url.pathname);
+}
+
+/** Uma resposta com cookie ou no-store nunca pode entrar no cache. */
+function podeCachear(resposta) {
+  return resposta.ok &&
+    !resposta.headers.has('set-cookie') &&
+    !/(no-store|private)/i.test(resposta.headers.get('cache-control') ?? '');
+}
+
 /** Recursos imutáveis: cache-first, com atualização silenciosa em segundo plano. */
 function eAsset(url) {
   return /\.(js|css|svg|png|jpg|webp|woff2|mp3|webmanifest)$/.test(url.pathname) ||
@@ -42,13 +58,13 @@ self.addEventListener('fetch', (evento) => {
   if (pedido.method !== 'GET') return;
 
   const url = new URL(pedido.url);
-  if (eApi(url)) return; // Deixa o browser falhar e a store decidir.
+  if (eApi(url) || ePrivado(url)) return; // Sempre pela rede: nada de dados pessoais em cache.
 
   if (eAsset(url)) {
     evento.respondWith(
       caches.match(pedido).then((emCache) => {
         const rede = fetch(pedido).then((resposta) => {
-          if (resposta.ok && resposta.type === 'basic') {
+          if (podeCachear(resposta) && resposta.type === 'basic') {
             const copia = resposta.clone();
             void caches.open(NOME).then((cache) => cache.put(pedido, copia));
           }
@@ -60,18 +76,8 @@ self.addEventListener('fetch', (evento) => {
     return;
   }
 
-  // Navegação: rede primeiro, fallback para a página já visitada.
-  evento.respondWith(
-    fetch(pedido).then((resposta) => {
-      if (resposta.ok) {
-        const copia = resposta.clone();
-        void caches.open(NOME).then((cache) => cache.put(pedido, copia));
-      }
-      return resposta;
-    }).catch(async () =>
-      (await caches.match(pedido)) ??
-      (await caches.match('./404.html')) ??
-      Response.error()
-    )
-  );
+  // Navegação: apenas a rede, sem fallback de cache. Assim uma versão antiga
+  // (possivelmente vulnerável) nunca é servida indefinidamente após uma
+  // atualização, e nenhum HTML com dados da sessão fica retido no browser.
+  evento.respondWith(fetch(pedido).catch(() => caches.match('./404.html') ?? Response.error()));
 });
