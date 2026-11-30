@@ -25,8 +25,14 @@ export function etagEstado(estado: EstadoDados): string {
   return `"${hash}"`;
 }
 
-/** Compara um `If-Match` recebido com o ETag atual. Curinga `*` é aceite. */
+/**
+ * Compara um `If-Match` recebido com o ETag atual. Curinga `*` é aceite.
+ *
+ * Um cabeçalho ausente NÃO autoriza a escrita: sem ele, um cliente podia
+ * sobrescrever o estado mesmo depois de outra aba ter alterado os dados,
+ * contrariando o contrato de revisão otimista (412 + estado vencedor).
+ */
 export function correspondeEtag(ifMatch: string | null, atual: string): boolean {
-  if (!ifMatch) return true; // Compatibilidade com clientes antigos.
+  if (!ifMatch?.trim()) return false;
   return ifMatch.trim() === '*' || ifMatch.trim() === atual;
 }
