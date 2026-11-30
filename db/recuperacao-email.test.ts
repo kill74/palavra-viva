@@ -1,7 +1,12 @@
 import { assertEquals, assertStringIncludes } from 'jsr:@std/assert';
-import { registarUtilizador, verificarTokenRecuperacao } from './autenticacao.ts';
+import {
+  pedirRecuperacao,
+  registarUtilizador,
+  verificarTokenRecuperacao
+} from './autenticacao.ts';
 import { seguroCabecalho } from './email.ts';
 import { linkRedefinicao, pedirComEmail } from './servico-recuperacao.ts';
+import { hashToken } from './tokens.ts';
 
 /** Transporte falso: guarda mensagens sem abrir ligações de rede. */
 class TransporteFalso {
@@ -40,9 +45,27 @@ async function comBaseIsolada<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-Deno.test('linkRedefinicao: usa a origem do pedido e codifica o token', () => {
-  const link = linkRedefinicao(new URL('http://localhost:3000/api/recuperar?tipo=pedir'), 'abc/123');
-  assertEquals(link, 'http://localhost:3000/redefinir?token=abc%2F123');
+Deno.test('linkRedefinicao: exige ORIGIN configurado e ignora o Host do pedido', () => {
+  const anterior = Deno.env.get('ORIGIN');
+  const url = new URL('http://atacante.exemplo.pt/api/recuperar?tipo=pedir');
+  try {
+    Deno.env.delete('ORIGIN');
+    let falhou = false;
+    try {
+      linkRedefinicao(url, 'abc/123');
+    } catch {
+      falhou = true;
+    }
+    assertEquals(falhou, true, 'sem ORIGIN não pode gerar um link de confiança');
+
+    Deno.env.set('ORIGIN', 'https://palavra-viva.exemplo.pt');
+    const link = linkRedefinicao(url, 'abc/123');
+    assertEquals(link, 'https://palavra-viva.exemplo.pt/redefinir?token=abc%2F123');
+    assertEquals(link.includes('atacante.exemplo.pt'), false);
+  } finally {
+    if (anterior) Deno.env.set('ORIGIN', anterior);
+    else Deno.env.delete('ORIGIN');
+  }
 });
 
 Deno.test('seguroCabecalho: não permite injeção de cabeçalhos', () => {
@@ -62,6 +85,7 @@ Deno.test('recuperação: envia email só para contas existentes e falha em sil�
       papel: 'professora'
     });
 
+    Deno.env.set('ORIGIN', 'https://palavra-viva.exemplo.pt');
     for (const nome of ['SMTP_HOST', 'SMTP_DE', 'SMTP_USER', 'SMTP_SENHA']) {
       Deno.env.set(nome, nome === 'SMTP_DE' ? 'palavra-viva@exemplo.pt' : 'valor');
     }
@@ -72,7 +96,10 @@ Deno.test('recuperação: envia email só para contas existentes e falha em sil�
     assertEquals(r1.enviado, true);
     assertEquals(existente.mensagens.length, 1);
     assertEquals(existente.mensagens[0].para, 'recuperar@palavraviva.pt');
-    assertStringIncludes(existente.mensagens[0].texto, 'http://localhost:3000/redefinir?token=');
+    assertStringIncludes(
+      existente.mensagens[0].texto,
+      'https://palavra-viva.exemplo.pt/redefinir?token='
+    );
     assertStringIncludes(existente.mensagens[0].texto, '30 minutos');
 
     const inexistente = new TransporteFalso();
@@ -86,16 +113,17 @@ Deno.test('recuperação: envia email só para contas existentes e falha em sil�
     assertEquals(r3.enviado, false, 'falha SMTP não pode chegar ao cliente');
 
     // O token continua válido mesmo se o envio falhar (modo dev / SMTP down).
-    const token = await denovoToken();
+    const pedido = await pedirRecuperacao('recuperar@palavraviva.pt');
+    const token = pedido.token;
     assertEquals(typeof verificarTokenRecuperacao(token), 'string');
-    for (const nome of ['SMTP_HOST', 'SMTP_DE', 'SMTP_USER', 'SMTP_SENHA']) Deno.env.delete(nome);
+
+    // Regressão: a base de dados nunca pode conter o token em claro.
+    const { base } = await import('./cliente.ts');
+    const guardados = base().prepare('SELECT id, token_hash FROM tokens_recuperacao')
+      .all() as Array<{ id: string; token_hash: string }>;
+    assertEquals(guardados.some((l) => l.id === token || l.token_hash === token), false);
+    assertEquals(guardados.some((l) => l.token_hash === hashToken(token)), true);
+    for (const nome of ['SMTP_HOST', 'SMTP_DE', 'SMTP_USER', 'SMTP_SENHA', 'ORIGIN']) Deno.env.delete(nome);
   });
 });
 
-/** O pedido mais recente é o último token gravado. */
-async function denovoToken(): Promise<string> {
-  const { base } = await import('./cliente.ts');
-  const linha = base().prepare('SELECT id FROM tokens_recuperacao ORDER BY criado_em DESC LIMIT 1')
-    .get() as { id: string };
-  return linha.id;
-}

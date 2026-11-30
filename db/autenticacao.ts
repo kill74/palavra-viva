@@ -1,5 +1,11 @@
 import { base, transacao } from './cliente.ts';
-import { hashPassword, idSeguro, verificarPassword } from './seguranca.ts';
+import {
+  hashPassword,
+  idSeguro,
+  verificarPassword,
+  verificarPasswordFantasma
+} from './seguranca.ts';
+import { hashToken } from './tokens.ts';
 
 export type Papel = 'professora' | 'crianca';
 export type Utilizador = {
@@ -140,7 +146,12 @@ export async function entrar(
 
   // Mensagem genérica: não revelamos se o email existe.
   const erroGenerico = 'Email ou palavra-passe incorretos.';
-  if (!linha) return { erro: erroGenerico };
+  // Mesmo custo computacional quer a conta exista quer não: sem o hash
+  // fantasma, o tempo de resposta permitia enumerar emails de crianças.
+  if (!linha) {
+    await verificarPasswordFantasma(password);
+    return { erro: erroGenerico };
+  }
   if (!(await verificarPassword(password, linha.password_hash))) return { erro: erroGenerico };
 
   // Segundo fator: só professores podem ativá-lo, e só quando configurado.
@@ -307,15 +318,24 @@ export async function pedirRecuperacao(email: string): Promise<PedidoRecuperacao
   db.prepare('DELETE FROM tokens_recuperacao WHERE utilizador_id = ? AND usado_em IS NULL')
     .run(linha.id);
   const agora = Date.now();
-  db.prepare(`INSERT INTO tokens_recuperacao (id, utilizador_id, criado_em, expira_em)
-    VALUES (?, ?, ?, ?)`)
-    .run(token, linha.id, new Date(agora).toISOString(),
+  // `id` é apenas a chave primária interna; o valor enviado por email é
+  // guardado como hash, nunca em claro.
+  db.prepare(`INSERT INTO tokens_recuperacao
+    (id, token_hash, utilizador_id, criado_em, expira_em)
+    VALUES (?, ?, ?, ?, ?)`)
+    .run(idSeguro(), hashToken(token), linha.id, new Date(agora).toISOString(),
       new Date(agora + DURACAO_RECUPERACAO_MS).toISOString());
 
   // Em produção um token de recuperação nunca deve ir para os logs.
-  // A configuração de email fica a cargo do servidor da escola.
+  // Mesmo em desenvolvimento, o email é mascarado: só a primeira letra e
+  // o domínio aparecem, para apoiar o debug sem expor identificadores.
   if (modoDesenvolvimento()) {
-    console.log(`[palavra-viva] Recuperação para ${linha.email}: token ${token}`);
+    const [utilizador, dominio = ''] = linha.email.split('@');
+    const mascara = `${utilizador.slice(0, 1)}...@${dominio}`;
+    console.warn(
+      `[palavra-viva][APENAS DESENVOLVIMENTO] NUNCA usar em produção. ` +
+      `Recuperação para ${mascara}: token ${token}`
+    );
   }
   return { token, email: linha.email, existe: true };
 }
@@ -323,8 +343,8 @@ export async function pedirRecuperacao(email: string): Promise<PedidoRecuperacao
 /** Verifica um token de recuperação. */
 export function verificarTokenRecuperacao(token: string): string | undefined {
   const linha = base().prepare(`SELECT utilizador_id FROM tokens_recuperacao
-    WHERE id = ? AND usado_em IS NULL AND expira_em > ?`)
-    .get(token, new Date().toISOString()) as { utilizador_id: string } | undefined;
+    WHERE token_hash = ? AND usado_em IS NULL AND expira_em > ?`)
+    .get(hashToken(token), new Date().toISOString()) as { utilizador_id: string } | undefined;
   return linha?.utilizador_id;
 }
 
@@ -342,8 +362,8 @@ export async function redefinirPassword(
   transacao(() => {
     const db = base();
     db.prepare('UPDATE utilizadores SET password_hash = ? WHERE id = ?').run(hash, utilizadorId);
-    db.prepare('UPDATE tokens_recuperacao SET usado_em = ? WHERE id = ?')
-      .run(new Date().toISOString(), token);
+    db.prepare('UPDATE tokens_recuperacao SET usado_em = ? WHERE token_hash = ?')
+      .run(new Date().toISOString(), hashToken(token));
     db.prepare('DELETE FROM sessoes_login WHERE utilizador_id = ?').run(utilizadorId);
   });
   return [];

@@ -25,18 +25,21 @@ function corpoEmail(link: string): string {
   ].join('\n');
 }
 
-/** Constrói o link absoluto de redefinição, respeitando BASE_PATH e ORIGIN. */
+/**
+ * Constrói o link absoluto de redefinição a partir de `ORIGIN`.
+ *
+ * Fail-closed: sem uma origem configurada explicitamente, não geramos um
+ * link. Usar `url.origin` (derivada do header `Host`) permitiria que um
+ * atacante fizesse o email de recuperação apontar para o domínio dele.
+ */
 export function linkRedefinicao(url: URL, token: string): string {
-  const destino = new URL(url.pathname.replace(/\/api\/recuperar\/?$/, '/redefinir'), url.origin);
   const origem = origemConfigurada();
-  if (origem) {
-    try {
-      destino.host = new URL(origem).host;
-      destino.protocol = new URL(origem).protocol;
-    } catch {
-      // ORIGIN inválido: mantemos a origem derivada do pedido.
-    }
+  if (!origem) {
+    throw new Error('ORIGIN não configurado: não é possível gerar um link de recuperação seguro.');
   }
+  const base = new URL(origem);
+  const caminho = url.pathname.replace(/\/api\/recuperar\/?$/, '/redefinir');
+  const destino = new URL(caminho, base.origin);
   destino.searchParams.set('token', token);
   return destino.toString();
 }

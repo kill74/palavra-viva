@@ -2,11 +2,20 @@ import { building } from '$app/environment';
 import { redirect, type Handle } from '@sveltejs/kit';
 import { origemConfigurada } from '#lib/ambiente-servidor';
 import { validarSessao } from '../db/autenticacao.ts';
+import { exigirOrigem } from '#lib/seguranca/csrf';
 
 export const handle: Handle = async ({ event, resolve }) => {
   // Durante o prerender da build estática não há sessão nem utilizadores:
   // a guarda real só corre no servidor com base de dados.
   if (building) return resolve(event);
+
+  // Protege todas as rotas que alteram estado, incluindo as que usam JSON:
+  // a verificação de Origin do SvelteKit cobre apenas pedidos de formulário.
+  exigirOrigem(
+    event.request.method,
+    event.request.headers.get('origin'),
+    event.url.origin
+  );
 
   const token = event.cookies.get('pv_sessao');
   const utilizador = validarSessao(token) ?? null;

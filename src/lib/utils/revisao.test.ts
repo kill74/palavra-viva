@@ -29,9 +29,13 @@ Deno.test('etagEstado: é estável e muda com os dados', () => {
   assertEquals(primeiro.startsWith('"') && primeiro.endsWith('"'), true);
 });
 
-Deno.test('correspondeEtag: aceita curinga e ausência (clientes antigos)', () => {
+Deno.test('correspondeEtag: ausência de If-Match não autoriza a escrita', () => {
+  // Regressão: antes, `null` era aceite para compatibilidade com clientes
+  // antigos. Isso permitia sobrescrever o estado mesmo depois de outra aba
+  // ter alterado os dados, sem devolver 412 nem avisar o utilizador.
   const atual = etagEstado(estado);
-  assertEquals(correspondeEtag(null, atual), true);
+  assertEquals(correspondeEtag(null, atual), false);
+  assertEquals(correspondeEtag('', atual), false);
   assertEquals(correspondeEtag('*', atual), true);
   assertEquals(correspondeEtag(atual, atual), true);
   assertEquals(correspondeEtag('"outro"', atual), false);

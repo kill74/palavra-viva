@@ -24,6 +24,8 @@
 # export CODIGO_CONVITE='<codigo-partilhado-com-as-professoras>'
 # export MODO_SERVIDOR=1
 # PALAVRA_VIVA_HASH_MAX=4          # hashes Argon2id em paralelo (padrão: 4)
+# PALAVRA_VIVA_LIMITE_IP=20         # logins por IP em 15 min (padrão: 20)
+#                                  # aumentar se a escola usa NAT partilhado
 
 # ---------------------------------------------------------------------------
 # 2. Obter o código e instalar dependências (na primeira vez)
