@@ -5,6 +5,7 @@ import {
   verificarPassword,
   verificarPasswordFantasma
 } from './seguranca.ts';
+import { hashToken } from './tokens.ts';
 
 export type Papel = 'professora' | 'crianca';
 export type Utilizador = {
@@ -317,9 +318,12 @@ export async function pedirRecuperacao(email: string): Promise<PedidoRecuperacao
   db.prepare('DELETE FROM tokens_recuperacao WHERE utilizador_id = ? AND usado_em IS NULL')
     .run(linha.id);
   const agora = Date.now();
-  db.prepare(`INSERT INTO tokens_recuperacao (id, utilizador_id, criado_em, expira_em)
-    VALUES (?, ?, ?, ?)`)
-    .run(token, linha.id, new Date(agora).toISOString(),
+  // `id` é apenas a chave primária interna; o valor enviado por email é
+  // guardado como hash, nunca em claro.
+  db.prepare(`INSERT INTO tokens_recuperacao
+    (id, token_hash, utilizador_id, criado_em, expira_em)
+    VALUES (?, ?, ?, ?, ?)`)
+    .run(idSeguro(), hashToken(token), linha.id, new Date(agora).toISOString(),
       new Date(agora + DURACAO_RECUPERACAO_MS).toISOString());
 
   // Em produção um token de recuperação nunca deve ir para os logs.
@@ -333,8 +337,8 @@ export async function pedirRecuperacao(email: string): Promise<PedidoRecuperacao
 /** Verifica um token de recuperação. */
 export function verificarTokenRecuperacao(token: string): string | undefined {
   const linha = base().prepare(`SELECT utilizador_id FROM tokens_recuperacao
-    WHERE id = ? AND usado_em IS NULL AND expira_em > ?`)
-    .get(token, new Date().toISOString()) as { utilizador_id: string } | undefined;
+    WHERE token_hash = ? AND usado_em IS NULL AND expira_em > ?`)
+    .get(hashToken(token), new Date().toISOString()) as { utilizador_id: string } | undefined;
   return linha?.utilizador_id;
 }
 
@@ -352,8 +356,8 @@ export async function redefinirPassword(
   transacao(() => {
     const db = base();
     db.prepare('UPDATE utilizadores SET password_hash = ? WHERE id = ?').run(hash, utilizadorId);
-    db.prepare('UPDATE tokens_recuperacao SET usado_em = ? WHERE id = ?')
-      .run(new Date().toISOString(), token);
+    db.prepare('UPDATE tokens_recuperacao SET usado_em = ? WHERE token_hash = ?')
+      .run(new Date().toISOString(), hashToken(token));
     db.prepare('DELETE FROM sessoes_login WHERE utilizador_id = ?').run(utilizadorId);
   });
   return [];

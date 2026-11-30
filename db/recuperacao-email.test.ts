@@ -1,7 +1,12 @@
 import { assertEquals, assertStringIncludes } from 'jsr:@std/assert';
-import { registarUtilizador, verificarTokenRecuperacao } from './autenticacao.ts';
+import {
+  pedirRecuperacao,
+  registarUtilizador,
+  verificarTokenRecuperacao
+} from './autenticacao.ts';
 import { seguroCabecalho } from './email.ts';
 import { linkRedefinicao, pedirComEmail } from './servico-recuperacao.ts';
+import { hashToken } from './tokens.ts';
 
 /** Transporte falso: guarda mensagens sem abrir ligações de rede. */
 class TransporteFalso {
@@ -86,16 +91,17 @@ Deno.test('recuperação: envia email só para contas existentes e falha em sil�
     assertEquals(r3.enviado, false, 'falha SMTP não pode chegar ao cliente');
 
     // O token continua válido mesmo se o envio falhar (modo dev / SMTP down).
-    const token = await denovoToken();
+    const pedido = await pedirRecuperacao('recuperar@palavraviva.pt');
+    const token = pedido.token;
     assertEquals(typeof verificarTokenRecuperacao(token), 'string');
+
+    // Regressão: a base de dados nunca pode conter o token em claro.
+    const { base } = await import('./cliente.ts');
+    const guardados = base().prepare('SELECT id, token_hash FROM tokens_recuperacao')
+      .all() as Array<{ id: string; token_hash: string }>;
+    assertEquals(guardados.some((l) => l.id === token || l.token_hash === token), false);
+    assertEquals(guardados.some((l) => l.token_hash === hashToken(token)), true);
     for (const nome of ['SMTP_HOST', 'SMTP_DE', 'SMTP_USER', 'SMTP_SENHA']) Deno.env.delete(nome);
   });
 });
 
-/** O pedido mais recente é o último token gravado. */
-async function denovoToken(): Promise<string> {
-  const { base } = await import('./cliente.ts');
-  const linha = base().prepare('SELECT id FROM tokens_recuperacao ORDER BY criado_em DESC LIMIT 1')
-    .get() as { id: string };
-  return linha.id;
-}
