@@ -22,6 +22,28 @@ Deno.test('rate limit: chave login-ip travam credential stuffing entre contas', 
   assertEquals(resultados[24].permitido, false);
 });
 
+Deno.test('rate limit: limite por IP e configuravel pelo ambiente', () => {
+  const anterior = Deno.env.get('PALAVRA_VIVA_LIMITE_IP');
+  try {
+    Deno.env.set('PALAVRA_VIVA_LIMITE_IP', '3');
+    const limitador = new LimitadorMemoria();
+    const chave = chaveLimitador('login-ip', '192.0.2.10', 'ip');
+    const resultados = Array.from({ length: 5 }, () => limitador.consumir(chave));
+    assertEquals(resultados.filter((r) => r.permitido).length, 3);
+
+    // Valores invalidos caem no seguro (20), nunca zero nem infinito.
+    Deno.env.set('PALAVRA_VIVA_LIMITE_IP', 'nao-e-numero');
+    const seguro = new LimitadorMemoria();
+    const chaveSegura = chaveLimitador('login-ip', '192.0.2.11', 'ip');
+    const permitidas = Array.from({ length: 25 }, () => seguro.consumir(chaveSegura))
+      .filter((r) => r.permitido).length;
+    assertEquals(permitidas, 20);
+  } finally {
+    if (anterior) Deno.env.set('PALAVRA_VIVA_LIMITE_IP', anterior);
+    else Deno.env.delete('PALAVRA_VIVA_LIMITE_IP');
+  }
+});
+
 Deno.test('rate limit: tentativas concorrentes nao ultrapassam o limite', async () => {
   // Regressão: verificar() e registarFalha() separados permitiam que 30
   // pedidos simultâneos passassem todos o contador antes de qualquer falha

@@ -37,14 +37,32 @@ export interface RateLimiter {
 
 const JANELA_MS = 15 * 60 * 1000;
 const LIMITE = 5;
-// Um limite distinto por IP impede credential stuffing em várias contas sem
-// bloquear uma escola inteira atrás do mesmo NAT (ao contrário do limite de
-// 5 por conta, que continua a aplicar-se a cada email).
-const LIMITES: Record<string, number> = { 'login-ip': 20 };
+
+type Ambiente = {
+  process?: { env?: Record<string, string | undefined> };
+  Deno?: { env?: { get(nome: string): string | undefined } };
+};
+
+function lerEnv(nome: string): string | undefined {
+  const ambiente = globalThis as Ambiente;
+  return ambiente.process?.env?.[nome] ?? ambiente.Deno?.env?.get?.(nome);
+}
+
+/**
+ * Limite de logins por IP em 15 minutos. Diferente do limite por conta (5)
+ * para não bloquear uma escola inteira atrás do mesmo NAT; configurável
+ * porque cada escola tem uma realidade de rede própria.
+ */
+function limitePorIp(): number {
+  const texto = lerEnv('PALAVRA_VIVA_LIMITE_IP')?.trim();
+  if (!texto) return 20;
+  const valor = Number(texto);
+  return Number.isSafeInteger(valor) && valor > 0 ? valor : 20;
+}
 
 function limiteDaChave(chave: string): number {
   const tipo = chave.split(':', 1)[0];
-  return LIMITES[tipo] ?? LIMITE;
+  return tipo === 'login-ip' ? limitePorIp() : LIMITE;
 }
 
 type Tentativa = { em: number };
