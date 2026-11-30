@@ -1,6 +1,7 @@
 import { assertEquals, assertNotEquals } from 'jsr:@std/assert';
 import {
   entrar,
+  pedirRecuperacao,
   politicaRegisto,
   registarUtilizador,
   sair,
@@ -101,6 +102,30 @@ Deno.test('politicaRegisto: permite o primeiro registo e fecha os seguintes', as
   fecharBase();
   Deno.env.delete('PALAVRA_VIVA_DB');
   await Deno.remove(isolada);
+});
+
+Deno.test('recuperação: log de desenvolvimento não expõe o email completo', async () => {
+  const anterior = Deno.env.get('PALAVRA_VIVA_DEV');
+  const avisos: string[] = [];
+  const original = console.warn;
+  console.warn = (...partes: unknown[]) => { avisos.push(partes.map(String).join(' ')); };
+  try {
+    Deno.env.set('PALAVRA_VIVA_DEV', '1');
+    await registarUtilizador({
+      email: 'privacidade@palavraviva.pt',
+      nome: 'Privacidade Teste',
+      password: 'SenhaForte123',
+      papel: 'professora'
+    });
+    await pedirRecuperacao('privacidade@palavraviva.pt');
+    const texto = avisos.join('\n');
+    assertEquals(texto.includes('APENAS DESENVOLVIMENTO'), true);
+    assertEquals(texto.includes('privacidade@palavraviva.pt'), false);
+  } finally {
+    console.warn = original;
+    if (anterior) Deno.env.set('PALAVRA_VIVA_DEV', anterior);
+    else Deno.env.delete('PALAVRA_VIVA_DEV');
+  }
 });
 
 Deno.test('recuperação: token inválido não redefine password', async () => {

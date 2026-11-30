@@ -327,9 +327,15 @@ export async function pedirRecuperacao(email: string): Promise<PedidoRecuperacao
       new Date(agora + DURACAO_RECUPERACAO_MS).toISOString());
 
   // Em produção um token de recuperação nunca deve ir para os logs.
-  // A configuração de email fica a cargo do servidor da escola.
+  // Mesmo em desenvolvimento, o email é mascarado: só a primeira letra e
+  // o domínio aparecem, para apoiar o debug sem expor identificadores.
   if (modoDesenvolvimento()) {
-    console.log(`[palavra-viva] Recuperação para ${linha.email}: token ${token}`);
+    const [utilizador, dominio = ''] = linha.email.split('@');
+    const mascara = `${utilizador.slice(0, 1)}...@${dominio}`;
+    console.warn(
+      `[palavra-viva][APENAS DESENVOLVIMENTO] NUNCA usar em produção. ` +
+      `Recuperação para ${mascara}: token ${token}`
+    );
   }
   return { token, email: linha.email, existe: true };
 }
