@@ -74,14 +74,26 @@ que falhava antes e passa depois.
 
 - **Rate limit e fila de hashes em memória:** não são partilhados entre réplicas; atrás de várias instâncias, um atacante pode distribuir pedidos. Mitigação futura: Redis/SQLite partilhado (a interface `RateLimiter`/`HashQueue` já o permite).
 - **`ORIGIN` é obrigatório em produção:** se for omitido, os cookies perdem `Secure` e o HSTS não é enviado. O deploy deve sempre defini-lo com HTTPS.
-- **`PALAVRA_VIVA_DEV=1`:** imprime email e token de recuperação no console. Nunca deve ser ativado em produção; o `.env.example` já o deixa comentado com aviso.
-- **Tokens de recuperação em claro na BD:** com acesso de leitura à base de dados, um atacante podia usar um token ainda válido. Recomenda-se guardar o hash SHA-256 do token e comparar por hash na verificação (mudança de esquema a planear).
+- **`PALAVRA_VIVA_DEV=1`:** imprime o token de recuperação no console (agora com aviso explícito e email mascarado). Nunca deve ser ativado em produção; o `.env.example` já o deixa comentado com aviso.
+- **Limite por IP partilhado:** configurável por `PALAVRA_VIVA_LIMITE_IP` (padrão 20/15 min); em redes com NAT muito partilhado pode ser necessário aumentar o valor, o que reduce a proteção contra stuffing distribuído.
 - **Métricas agregadas:** o código verifica que não contêm identificadores, mas grupos muito pequenos de crianças podem permitir reidentificação por dedução; política de divulgação a definir pela escola.
 - **`SameSite=Lax`:** a guarda de `Origin` acrescentada cobre pedidos com `credentials`, mas browsers antigos sem suporte a `Origin` em `fetch` dependem apenas do `SameSite`.
+
+## Melhorias pós-auditoria (defesa em profundidade)
+
+Executadas após o fecho dos achados acima, sem novos achados abertos:
+
+| Ref. | Mudança | Commit |
+| --- | --- | --- |
+| Tokens de recuperação guardados apenas como SHA-256; migração 005 invalida tokens pendentes | `b4f6aeb` |
+| `linkRedefinicao` falha fechado: exige `ORIGIN`, nunca usa o `Host` do pedido | `bb43aca` |
+| `PALAVRA_VIVA_LIMITE_IP` torna configurável o limite por IP (padrão 20) | `bdd6be9` |
+| Log de desenvolvimento usa `console.warn`, aviso explícito e email mascarado | `1c808d8` |
+| Testes de integração HTTP das quatro regressões passaram a correr no CI | `aa754dc` |
 
 ## Conclusão
 
 - Zero achados Críticos ou Altos em aberto.
 - Brute force local: 5 aceites em 40 tentativas sequenciais; 5 em 30 tentativas concorrentes (antes: 30/30), com bloqueio mensurável e `Retry-After`.
 - Nenhum segredo no repositório ou histórico; nenhum dado pessoal em logs de produção, respostas ou cache do service worker.
-- Suite final: `deno task test` (81 testes: 4 + 3 + 29 + 45), `deno task check` (0 erros/0 avisos), `deno task test:seguranca` (22/22), `deno task verificar:demo` (isolamento OK).
+- Suite final: `deno task test` (4 + 3 + 29 + 48 = 84 testes), `deno task check` (0 erros/0 avisos), `deno task test:seguranca` (22 verificações + 4 de integração HTTP), `deno task verificar:demo` (isolamento OK), `deno task audit` (sem vulnerabilidades).
