@@ -54,6 +54,31 @@ Deno.test('entrar: recusa password errada e email inexistente com a mesma mensag
   assertEquals(errada.erro, inexistente.erro);
 });
 
+Deno.test('entrar: nao permite enumeracao de contas por tempo de resposta', async () => {
+  // Regressao do achado de seguranca: uma conta inexistente antes devolvia
+  // o erro em ~1 ms, contra ~200 ms de uma conta real (Argon2id). O atacante
+  // podia enumerar emails de criancas mesmo com a mesma mensagem de erro.
+  await registarUtilizador({
+    email: 'timing@palavraviva.pt',
+    nome: 'Timing Teste',
+    password: 'SenhaForte123',
+    papel: 'professora'
+  });
+  const medir = async (email: string): Promise<number> => {
+    const inicio = performance.now();
+    await entrar(email, 'SenhaForte123');
+    return performance.now() - inicio;
+  };
+  const existente = await medir('timing@palavraviva.pt');
+  const inexistente = await medir('inexistente-timing@palavraviva.pt');
+  const maisRapido = Math.min(existente, inexistente);
+  const maisLento = Math.max(existente, inexistente);
+  // Tolera ruído: o importante é que a diferença não seja de ordens de grandeza.
+  assertEquals(maisLento < maisRapido * 3 + 50, true,
+    `tempos demasiado distintos: existente=${existente.toFixed(1)}ms ` +
+    `inexistente=${inexistente.toFixed(1)}ms`);
+});
+
 Deno.test('politicaRegisto: permite o primeiro registo e fecha os seguintes', async () => {
   // Abrimos uma base isolada para este teste, porque os anteriores já criaram professoras.
   const isolada = await Deno.makeTempFile({ suffix: '.sqlite' });

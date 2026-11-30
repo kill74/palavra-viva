@@ -136,6 +136,22 @@ async function derivarPbkdf2(password: string, sal: Uint8Array): Promise<Uint8Ar
   return new Uint8Array(bits);
 }
 
+/**
+ * Hash "dummy" com os mesmos parâmetros das contas reais.
+ *
+ * É usado quando o email não existe, para que a verificação de credenciais
+ * tenha sempre o mesmo custo computacional. Sem isto, um atacante podia
+ * enumerar contas (inclusive de crianças) pelo tempo de resposta: uma conta
+ * inexistente devolvia o erro em ~1 ms contra ~200 ms de uma conta real.
+ * O hash é criado uma vez por processo e nunca é gravado na base de dados.
+ */
+let hashFalso: Promise<string> | undefined;
+
+export function verificarPasswordFantasma(password: string): Promise<boolean> {
+  hashFalso ??= hashPassword(crypto.randomUUID());
+  return hashFalso.then((guardado) => verificarPassword(password, guardado));
+}
+
 /** Identificador opaco para sessões e contas. */
 export function idSeguro(): string {
   return crypto.randomUUID();

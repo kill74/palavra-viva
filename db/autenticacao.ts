@@ -1,5 +1,10 @@
 import { base, transacao } from './cliente.ts';
-import { hashPassword, idSeguro, verificarPassword } from './seguranca.ts';
+import {
+  hashPassword,
+  idSeguro,
+  verificarPassword,
+  verificarPasswordFantasma
+} from './seguranca.ts';
 
 export type Papel = 'professora' | 'crianca';
 export type Utilizador = {
@@ -140,7 +145,12 @@ export async function entrar(
 
   // Mensagem genérica: não revelamos se o email existe.
   const erroGenerico = 'Email ou palavra-passe incorretos.';
-  if (!linha) return { erro: erroGenerico };
+  // Mesmo custo computacional quer a conta exista quer não: sem o hash
+  // fantasma, o tempo de resposta permitia enumerar emails de crianças.
+  if (!linha) {
+    await verificarPasswordFantasma(password);
+    return { erro: erroGenerico };
+  }
   if (!(await verificarPassword(password, linha.password_hash))) return { erro: erroGenerico };
 
   // Segundo fator: só professores podem ativá-lo, e só quando configurado.
