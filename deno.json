@@ -13,7 +13,7 @@
     "dados:purgar": "deno run --allow-read --allow-write --allow-env db/purgar.ts",
     "build:server": "MODO_SERVIDOR=1 deno run -A npm:vite build",
     "start": "MODO_SERVIDOR=1 ORIGIN=http://localhost:3000 PORT=3000 node servidor/index.js",
-    "test:seguranca": "MODO_SERVIDOR=1 deno run -A npm:vite build && node scripts/testes-seguranca.mjs",
+    "test:seguranca": "MODO_SERVIDOR=1 deno run -A npm:vite build && node scripts/testes-seguranca.mjs && node tests/security/integracao.test.mjs",
     "verificar:demo": "node scripts/verificar-isolamento-demo.mjs",
     "lexico:validar": "deno run --allow-read --allow-env scripts/lexico-validar.ts && deno run --allow-read --allow-write --allow-env scripts/gerar-precache.ts",
     "audit": "deno audit --ignore-registry-errors"
