@@ -9,6 +9,36 @@ import {
   type RateLimiter
 } from './rate-limit.ts';
 
+Deno.test('rate limit: chave login-ip travam credential stuffing entre contas', () => {
+  // Regressão: a chave de login inclui o email, pelo que 10 contas不同
+  // desde o mesmo IP passavam todas (0/10 bloqueadas contra o servidor).
+  const limitador = new LimitadorMemoria();
+  // O handler usa 'ip' como identificador: a chave é a mesma para todas
+  // as contas testadas desde o mesmo endereço.
+  const chave = chaveLimitador('login-ip', '203.0.113.7', 'ip');
+  const resultados = Array.from({ length: 25 }, () => limitador.consumir(chave));
+  assertEquals(resultados.filter((r) => r.permitido).length, 20,
+    'o limite por IP deve ser 20 em 15 minutos');
+  assertEquals(resultados[24].permitido, false);
+});
+
+Deno.test('rate limit: tentativas concorrentes nao ultrapassam o limite', async () => {
+  // Regressão: verificar() e registarFalha() separados permitiam que 30
+  // pedidos simultâneos passassem todos o contador antes de qualquer falha
+  // ser registada (confirmado contra o servidor local: 0/30 bloqueadas).
+  const limitador = new LimitadorMemoria();
+  const chave = 'corrida';
+  const resultados = await Promise.all(
+    Array.from({ length: 30 }, async (_, i) => {
+      await Promise.resolve(); // permite interleaving entre verificar e registar
+      return limitador.consumir(chave, 1_000_000 + i);
+    })
+  );
+  assertEquals(resultados.filter((r) => r.permitido).length, 5,
+    'apenas cinco tentativas podem ser permitidas');
+  assertEquals(resultados.filter((r) => !r.permitido).length, 25);
+});
+
 Deno.test('rate limit: bloqueia após cinco falhas e expira a janela', () => {
   let agora = 1_000_000;
   const chave = 'teste@palavraviva.pt';

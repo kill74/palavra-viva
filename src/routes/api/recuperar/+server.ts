@@ -1,9 +1,8 @@
 import { error } from '@sveltejs/kit';
 import {
   chaveLimitador,
-  limparSucesso,
-  registarFalha,
-  verificador
+  consumirTentativa,
+  limparSucesso
 } from '../../../../db/rate-limit.ts';
 import { eModoServidor } from '#lib/ambiente-servidor';
 import { redefinirPassword } from '../../../../db/autenticacao.ts';
@@ -24,7 +23,7 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
   );
 
   if (tipo === 'pedir') {
-    const estadoLimite = verificador(chave);
+    const estadoLimite = consumirTentativa(chave);
     if (!estadoLimite.permitido) {
       return Response.json(
         { erro: 'Demasiados pedidos. Espera um pouco antes de tentar outra vez.' },
@@ -34,11 +33,7 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
     // Um email vazio ou malformado é abuso: conta como tentativa falhada.
     // Um pedido válido, mesmo para conta inexistente, não deve bloquear a
     // professora legítima — a resposta é sempre idêntica.
-    if (!emailValido) {
-      registarFalha(chave);
-    } else {
-      limparSucesso(chave);
-    }
+    if (emailValido) limparSucesso(chave);
     await pedirComEmail(email, url);
     // Mensagem idêntica quer a conta exista quer não.
     return Response.json({ ok: true, mensagem: 'Se a conta existir, foi criado um pedido de recuperação.' });
@@ -48,7 +43,7 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
     const token = String(dados.get('token') ?? '');
     const password = String(dados.get('password') ?? '');
     const chaveToken = chaveLimitador('recuperacao', getClientAddress(), token);
-    const estadoToken = verificador(chaveToken);
+    const estadoToken = consumirTentativa(chaveToken);
     if (!estadoToken.permitido) {
       return Response.json(
         { erro: 'Demasiadas tentativas. Espera um pouco.' },
@@ -57,7 +52,6 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress }) =
     }
     const erros = await redefinirPassword(token, password);
     if (erros.length > 0) {
-      registarFalha(chaveToken);
       return Response.json({ erro: erros.join(' ') }, { status: 400 });
     }
     limparSucesso(chaveToken);
