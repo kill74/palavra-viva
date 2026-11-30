@@ -175,6 +175,9 @@
           <a class="botao botao--secundario" href={resolve('/professor/biblioteca')}>
             <Icone nome="livro" tamanho={18} /> Abrir a biblioteca
           </a>
+          <a class="botao botao--secundario" href={resolve('/professor/relatorio')}>
+            <Icone nome="impressora" tamanho={18} /> Relatório da turma
+          </a>
           <button
             type="button"
             class="botao botao--secundario botao--pequeno"
