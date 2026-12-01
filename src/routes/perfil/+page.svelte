@@ -19,32 +19,42 @@
   let segredo = $state('');
   let uri = $state('');
   let codigo2fa = $state('');
+  let password2fa = $state('');
   let recuperacoes = $state<string[]>([]);
   let erro2fa = $state('');
 
+  /**
+   * Todas as alterações ao 2FA exigem a palavra-passe atual: um cookie
+   * roubado não pode desativar o segundo fator nem gerar novos códigos.
+   * A palavra-passe é enviada só no corpo do pedido, nunca na URL.
+   */
   async function action2fa(acao: string, corpo?: object) {
     erro2fa = '';
     const resposta = await fetch('/api/2fa', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ acao, ...corpo })
+      body: JSON.stringify({ acao, password: password2fa, ...corpo })
     });
     const dados = await resposta.json();
     if (!resposta.ok) { erro2fa = dados.erro ?? 'Não foi possível concluir.'; return; }
+    password2fa = '';
     return dados;
   }
 
   async function comecar2fa() {
+    if (!password2fa) { erro2fa = 'Escreve a tua palavra-passe para continuar.'; return; }
     const dados = await action2fa('gerar');
     if (dados) { segredo = dados.secret; uri = dados.uri; }
   }
 
   async function confirmar2fa() {
+    if (!password2fa) { erro2fa = 'Escreve a tua palavra-passe para continuar.'; return; }
     const dados = await action2fa('ativar', { secret: segredo, codigo: codigo2fa });
     if (dados?.recuperacoes) { recuperacoes = dados.recuperacoes; segredo = ''; codigo2fa = ''; }
   }
 
   async function parar2fa() {
+    if (!password2fa) { erro2fa = 'Escreve a tua palavra-passe para continuar.'; return; }
     if (!window.confirm('Desativar a verificação em dois passos?')) return;
     await action2fa('desativar');
     recuperacoes = [];
@@ -160,6 +170,11 @@
         <div class="bloco__cabeca">
           <h2 id="2fa-titulo">Verificação em dois passos</h2>
           <p>{data.doisFatores?.ativo ? 'Ativa' : 'Não configurada'}</p>
+        </div>
+
+        <div class="campo-2fa">
+          <label for="password-2fa">Palavra-passe atual</label>
+          <input id="password-2fa" bind:value={password2fa} type="password" autocomplete="current-password" />
         </div>
 
         {#if data.doisFatores?.ativo}

@@ -30,8 +30,8 @@ pedido), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
 | `/api/entrar?tipo=registar` | POST | `email`, `nome`, `password`, `papel`, `codigo` (form) | rate limit por IP + `politicaRegisto` | cria professora (primeira conta ou convite); criança recusada |
 | `/sair` | POST | — | pública | apaga cookie de sessão |
 | `/api/sessoes` | POST | — | sessão válida | `terminarTodasSessoes(id)` |
-| `/api/recuperar?tipo=pedir` | POST | `email` (form) | rate limit por `ip+email` válido / `ip` inválido | token 30 min, email SMTP se configurado; resposta idêntica sempre |
-| `/api/recuperar?tipo=redefinir` | POST | `token`, `password` (form) | rate limit por `ip+token` | troca password, marca token usado, apaga sessões |
+| `/api/recuperar?tipo=pedir` | POST | `email` (form) | rate limit partilhado por IP com `tipo=redefinir` | token 30 min, email SMTP se configurado; resposta idêntica sempre |
+| `/api/recuperar?tipo=redefinir` | POST | `token`, `password` (form) | mesmo limite do pedido (novo token não repõe) | troca password, marca token usado, apaga sessões |
 | `/redefinir/` | GET | `token` | pública | formulário |
 | `/esqueci-me/` | GET | — | pública | formulário |
 | `/api/estado` | GET | — | `contextoDoUtilizador` | estado da turma/criança, `Cache-Control: no-store`, ETag |
@@ -40,8 +40,8 @@ pedido), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
 | `/api/copia` | POST | JSON completo | `contextoDaProfessora` | importação; exige exatamente as crianças da turma; body ≤ 5 MB |
 | `/api/criancas` | POST | `{crianca, email, password}` | `contextoDaProfessora` + checagem de turma | cria/atualiza conta de criança da turma |
 | `/api/recursos/[id]/historico` | GET | `id` no path | `contextoDaProfessora` + `idsPermitidos` | até 30 versões do recurso, `no-store` |
-| `/api/2fa` | GET | — | sessão de professora | estado do 2FA |
-| `/api/2fa` | POST | `acao=gerar|ativar|desativar`, `secret`, `codigo` | sessão de professora | gera/ativa/desativa TOTP |
+| `/api/2fa` | GET | — | sessão de professora | estado do 2FA (sem segredo), `no-store` |
+| `/api/2fa` | POST | `acao=gerar|ativar|desativar`, `secret`, `codigo`, `password` | sessão de professora + password atual + limite por conta | gera/ativa/desativa TOTP |
 | `/perfil/`, `/professor/`, `/professor/crianca/`, `/crianca/`, `/crianca/sessao/` | GET | — | guarda por papel em `hooks.server.ts` | páginas |
 
 ## 3. Cookies

@@ -12,7 +12,7 @@
  * podem ser forjados por um site na origem da vítima.
  */
 import { error } from '@sveltejs/kit';
-import { origemConfigurada } from '../ambiente-servidor.ts';
+import { eModoServidor, origemConfigurada } from '../ambiente-servidor.ts';
 
 const METODOS_COM_EFEITO = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -45,7 +45,10 @@ export function origemPermitida(
   if (!enviada) return false;
 
   const configurada = origemConfigurada();
-  const esperada = normalizar(configurada ?? urlOrigem);
+  // No servidor nunca derivamos a origem do pedido: o header `Host` pode
+  // ser manipulado por um proxy e virar um vetor de CSRF. Na build estática
+  // não há estado protegido, pelo que o fallback é inofensivo.
+  const esperada = normalizar(configurada ?? (eModoServidor() ? '' : urlOrigem));
   return Boolean(esperada) && enviada === esperada;
 }
 

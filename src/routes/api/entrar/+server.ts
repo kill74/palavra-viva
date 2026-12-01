@@ -65,7 +65,10 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
   const resultado = await entrar(email, password, codigo2fa || undefined);
 
   // O segundo fator tem o seu próprio limitador: conhecer a password não
-  // pode permitir testar milhões de códigos TOTP sem bloqueio.
+  // pode permitir testar milhões de códigos TOTP sem bloqueio. Quando a
+  // password estava correta, repomos o contador por conta: um ataque ao
+  // código 2FA não pode deixar a vítima trancada fora da própria conta.
+  if (resultado.passwordCorreta) limparSucesso(chaveLogin);
   if (resultado.utilizadorId && (resultado.requer2fa || resultado.erro?.includes('verificação'))) {
     const chave2fa = chaveLimitador('2fa', ip, resultado.utilizadorId);
     if (!consumirTentativa(chave2fa).permitido) {

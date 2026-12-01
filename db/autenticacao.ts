@@ -1,5 +1,6 @@
 import { base, transacao } from './cliente.ts';
 import {
+  comparaConstanteTexto,
   hashPassword,
   idSeguro,
   normalizarEmail,
@@ -80,7 +81,7 @@ export function politicaRegisto(codigo?: string): { permitido: boolean; erro?: s
     Deno?: { env?: { get(n: string): string | undefined } };
   });
   const esperado = convite.process?.env?.CODIGO_CONVITE ?? convite.Deno?.env?.get?.('CODIGO_CONVITE');
-  if (esperado && codigo && codigo === esperado) return { permitido: true };
+  if (esperado && codigo && comparaConstanteTexto(codigo, esperado)) return { permitido: true };
   return { permitido: false, erro: 'Registo encerrado. Pede um código de convite à professora.' };
 }
 
@@ -134,6 +135,12 @@ export type ResultadoLogin = {
   requer2fa?: boolean;
   /** Presente quando é preciso verificar o segundo fator. */
   utilizadorId?: string;
+  /**
+   * `true` quando a palavra-passe estava correta mas o segundo fator não
+   * (ou ainda não foi fornecido). Permite ao handler não esgotar o limite
+   * por conta com um ataque que conhece a password mas não o código 2FA.
+   */
+  passwordCorreta?: boolean;
 };
 
 export async function entrar(
@@ -157,11 +164,17 @@ export async function entrar(
 
   // Segundo fator: só professores podem ativá-lo, e só quando configurado.
   if (linha.papel === 'professora' && linha.totp_ativo === 1 && linha.totp_secret) {
-    if (!codigo2fa) return { requer2fa: true, utilizadorId: linha.id };
+    if (!codigo2fa) {
+      return { requer2fa: true, utilizadorId: linha.id, passwordCorreta: true };
+    }
     const { verificarTotp } = await import('./totp.ts');
     const validoTotp = await verificarTotp(linha.totp_secret, codigo2fa);
     if (!validoTotp && !(await verificarCodigoRecuperacao(linha.id, codigo2fa))) {
-      return { erro: 'Código de verificação inválido.', utilizadorId: linha.id };
+      return {
+        erro: 'Código de verificação inválido.',
+        utilizadorId: linha.id,
+        passwordCorreta: true
+      };
     }
   }
 
@@ -370,21 +383,37 @@ export async function redefinirPassword(
   return [];
 }
 
-/** Estado do 2FA de um utilizador. */
+/**
+ * Confirma a palavra-passe atual antes de alterar o segundo fator.
+ *
+ * Sem esta verificação, quem roubar um cookie de sessão (válido 7 dias)
+ * podia desativar o 2FA ou gerar novos códigos de recuperação e manter o
+ * acesso mesmo depois da vítima alterar a palavra-passe. O segredo TOTP
+ * nunca é devolvido por esta via — só existe no pedido que o gerou.
+ */
+export async function confirmarPassword(
+  utilizadorId: string,
+  password: string
+): Promise<boolean> {
+  const linha = base().prepare('SELECT password_hash FROM utilizadores WHERE id = ?')
+    .get(utilizadorId) as { password_hash: string } | undefined;
+  if (!linha) return false;
+  return verificarPassword(password, linha.password_hash);
+}
+
+/** Estado do 2FA de um utilizador. Nunca expõe o segredo TOTP. */
 export function estado2fa(utilizadorId: string): {
   ativo: boolean;
-  secret?: string;
   recuperacoes: number;
 } {
   const db = base();
-  const utilizador = db.prepare('SELECT totp_ativo, totp_secret FROM utilizadores WHERE id = ?')
-    .get(utilizadorId) as { totp_ativo: number; totp_secret: string | null } | undefined;
+  const utilizador = db.prepare('SELECT totp_ativo FROM utilizadores WHERE id = ?')
+    .get(utilizadorId) as { totp_ativo: number } | undefined;
   const restantes = (db.prepare(
     'SELECT COUNT(*) AS n FROM codigos_recuperacao WHERE utilizador_id = ? AND usado_em IS NULL'
   ).get(utilizadorId) as { n: number }).n;
   return {
     ativo: utilizador?.totp_ativo === 1,
-    secret: utilizador?.totp_secret ?? undefined,
     recuperacoes: restantes
   };
 }

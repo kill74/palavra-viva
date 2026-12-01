@@ -153,6 +153,18 @@ export function verificarPasswordFantasma(password: string): Promise<boolean> {
 }
 
 /**
+ * Compara dois textos em tempo constante, independentemente de onde estão
+ * as diferenças. Usado em segredos partilhados (código de convite, códigos
+ * de recuperação) para não revelar o valor por medição do tempo de resposta.
+ */
+export function comparaConstanteTexto(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diferenca = 0;
+  for (let i = 0; i < a.length; i++) diferenca |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diferenca === 0;
+}
+
+/**
  * Normaliza um endereço de email antes de qualquer pesquisa ou comparação.
  * Centralizar esta regra evita que um chamador esqueça `trim` ou a caixa e
  * crie contas duplicadas. A localização `pt-PT` é deliberada: o código de

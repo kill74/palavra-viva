@@ -8,6 +8,7 @@
   import { CODIGO_DEMONSTRACAO } from '#lib/demo/codigo';
   import { dados } from '#lib/stores/dados.svelte';
   import { parametroUrl } from '#lib/utils/consulta';
+  import { destinoSeguro } from '#lib/utils/destino';
   import { MODO_SERVIDOR } from '#lib/ambiente';
   import FormularioConta from '#lib/components/FormularioConta.svelte';
 
@@ -34,27 +35,14 @@
   });
 
   /**
-   * Só aceitamos caminhos internos que comecem por uma barra e não contenham
-   * barras invertidas (que alguns navegadores tratam como equivalente a `/`).
-   * Isto impede que um `destino` manipulado abra um site externo.
-   */
-  const destinoSeguro = $derived(
-    destino.startsWith('/') && !destino.startsWith('//') && !destino.includes('\\')
-      ? destino
-      : ''
-  );
-
-  /**
-   * Devolve o destino pedido, desde que seja uma rota interna protegida do
-   * perfil escolhido. Aceita query strings (ex.: a biblioteca de uma criança),
-   * mas recusa URLs absolutas, esquemas estranhos e a própria página de entrada.
+   * Usa a MESMA whitelist do servidor (`destinoSeguro`) para não haver
+   * divergência entre a validação no cliente e a do endpoint de login.
+   * Um `destino` manipulado nunca pode abrir um site externo.
    */
   function destinoPara(perfil: Perfil): string {
-    const prefixo = perfil === 'professor' ? '/professor' : '/crianca';
-    if (destinoSeguro.startsWith(prefixo) && !destinoSeguro.startsWith('/entrar')) {
-      return destinoSeguro;
-    }
-    return prefixo;
+    const papel = perfil === 'professor' ? 'professora' : 'crianca';
+    const permitido = destinoSeguro(destino, papel);
+    return permitido ?? (perfil === 'professor' ? '/professor/' : '/crianca/');
   }
 
   function escolherProf() {
