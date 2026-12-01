@@ -9,7 +9,7 @@
  */
 import { base, transacao } from './cliente.ts';
 import { validarPassword } from './autenticacao.ts';
-import { hashPassword } from './seguranca.ts';
+import { hashPassword, normalizarEmail } from './seguranca.ts';
 
 const [emailBruto, password] = Deno.args;
 if (!emailBruto || !password) {
@@ -23,7 +23,7 @@ if (erros.length > 0) {
   Deno.exit(1);
 }
 
-const email = emailBruto.trim().toLocaleLowerCase('pt-PT');
+const email = normalizarEmail(emailBruto);
 const db = base();
 const linha = db.prepare('SELECT id FROM utilizadores WHERE email = ?')
   .get(email) as { id: string } | undefined;
