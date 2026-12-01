@@ -120,6 +120,31 @@ try {
       `${bloqueadas}/30 bloqueadas`);
   }
 
+  // 3b. Recuperação: pedir um token novo não repõe o limite de tentativas.
+  {
+    const postRec = (tipo, corpo) => fetch(`${BASE}/api/recuperar?tipo=${tipo}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: BASE },
+      body: corpo,
+      redirect: 'manual'
+    });
+    // 4 ciclos: pedir token + 5 tentativas de redefinição. Antes da correção
+    // cada ciclo repunha o contador e permitia adivinhar passwords sem fim.
+    const estados = [];
+    for (let ciclo = 0; ciclo < 4; ciclo++) {
+      const pedido = await postRec('pedir', 'email=alice%40palavraviva.pt');
+      estados.push(pedido.status);
+      for (let tentativa = 0; tentativa < 5; tentativa++) {
+        const tent = await postRec('redefinir',
+          'token=falso-token&password=Errada123456');
+        estados.push(tent.status);
+      }
+    }
+    const bloqueadas = estados.filter((s) => s === 429).length;
+    verificar('Recuperação: novo token não repõe o limite', bloqueadas >= 19,
+      `${bloqueadas}/24 bloqueadas`);
+  }
+
   // 4. Enumeração por timing: contas existente e inexistente com mesmo custo.
   {
     const medir = async (email) => {

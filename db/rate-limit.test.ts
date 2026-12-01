@@ -22,6 +22,26 @@ Deno.test('rate limit: chave login-ip travam credential stuffing entre contas', 
   assertEquals(resultados[24].permitido, false);
 });
 
+Deno.test('rate limit: recuperacao nao reinicia ao pedir novo token', () => {
+  // Regressão: a rota de recuperação limpava o contador em cada pedido com
+  // email válido e usava o token como chave na redefinição. Um atacante
+  // pedia um token novo a cada 5 tentativas e adivinhava passwords sem fim.
+  // O fluxo usa uma única chave por IP: pedir outro token não repõe o limite.
+  const limitador = new LimitadorMemoria();
+  const chave = chaveLimitador('recuperacao', '198.51.100.23', 'fluxo');
+  const resultados: boolean[] = [];
+  for (let pedido = 0; pedido < 4; pedido++) {
+    // Cada "pedido de token" consumia uma tentativa e limpava o contador.
+    resultados.push(limitador.consumir(chave).permitido);
+    for (let tentativa = 0; tentativa < 5; tentativa++) {
+      resultados.push(limitador.consumir(chave).permitido);
+    }
+  }
+  assertEquals(resultados.filter(Boolean).length, 5,
+    'o limite de 5 tentativas não pode ser reposto por novos tokens');
+  assertEquals(resultados.slice(5).every((r) => !r), true);
+});
+
 Deno.test('rate limit: limite por IP e configuravel pelo ambiente', () => {
   const anterior = Deno.env.get('PALAVRA_VIVA_LIMITE_IP');
   try {

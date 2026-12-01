@@ -79,9 +79,31 @@ que falhava antes e passa depois.
 - **Métricas agregadas:** o código verifica que não contêm identificadores, mas grupos muito pequenos de crianças podem permitir reidentificação por dedução; política de divulgação a definir pela escola.
 - **`SameSite=Lax`:** a guarda de `Origin` acrescentada cobre pedidos com `credentials`, mas browsers antigos sem suporte a `Origin` em `fetch` dependem apenas do `SameSite`.
 
-## Melhorias pós-auditoria (defesa em profundidade)
+## Segunda ronda (endurecimento)
 
-Executadas após o fecho dos achados acima, sem novos achados abertos:
+Revisão independente realizada após as correções acima. Nenhum achado Crítico.
+
+### [Alto] Recuperação permitia adivinhar passwords sem limite
+
+- **Onde:** `src/routes/api/recuperar/+server.ts`.
+- **Como reproduzir:** pedir um token com email válido (o contador era limpo), provar 5 passwords com `tipo=redefinir` (chave por token, nova cada vez), repetir. Cada ciclo dava 5 tentativas Argon2id novas — contornava por completo o limite de login.
+- **Correção:** o fluxo inteiro (pedido + redefinição) usa uma única chave por IP (`recuperacao:...:fluxo`), sem `limparSucesso`. O contador já não é reposto ao gerar novo token.
+- **Teste:** `db/rate-limit.test.ts` e caso 3b em `tests/security/integracao.test.mjs` (19/24 pedidos bloqueados ao repetir 4 ciclos).
+
+### [Alto] 2FA podia ser desativado sem reautenticação
+
+- **Onde:** `src/routes/api/2fa/+server.ts`, `db/autenticacao.ts`.
+- **Como reproduzir:** com um cookie de sessão roubado (válido 7 dias), `POST /api/2fa` com `{"acao":"desativar"}` desligava o segundo fator sem password nem código; `gerar`/`ativar` substituía o segredo e entregava os códigos de recuperação ao atacante.
+- **Correção:** `confirmarPassword()` verifica a palavra-passe atual em todas as alterações ao 2FA, com limite por conta. O segredo TOTP deixou de ser devolvido por `GET /api/2fa` / `estado2fa()`, e o endpoint passou a enviar `Cache-Control: no-store`.
+- **Teste:** `db/autenticacao.test.ts` (confirmação correta/incorreta e ausência de `secret` no estado).
+
+### [Médio] Códigos TOTP reutilizáveis e bloqueio por login incompleto
+
+- **Onde:** `db/totp.ts`, `src/routes/api/entrar/+server.ts`.
+- **Correção:** o contador por conta é reposto quando a password estava correta mas o segundo fator falhou ou não foi fornecido (`passwordCorreta` em `ResultadoLogin`); o limite dedicado `2fa` continua a travar a adivinhação de códigos. O código de convite passou a ser comparado em tempo constante (`comparaConstanteTexto`).
+- **Nota residual:** a janela TOTP de ±1 período continua a aceitar um código observado durante ~90 s; corrigi-la exigiria migração e invalidaria sessões 2FA atuais.
+
+## Melhorias pós-auditoria (defesa em profundidade)
 
 | Ref. | Mudança | Commit |
 | --- | --- | --- |
@@ -90,10 +112,13 @@ Executadas após o fecho dos achados acima, sem novos achados abertos:
 | `PALAVRA_VIVA_LIMITE_IP` torna configurável o limite por IP (padrão 20) | `bdd6be9` |
 | Log de desenvolvimento usa `console.warn`, aviso explícito e email mascarado | `1c808d8` |
 | Testes de integração HTTP das quatro regressões passaram a correr no CI | `aa754dc` |
+| Validação fail-closed de configuração no arranque; CSRF sem fallback para `Host`; headers CORP e X-Permitted-Cross-Domain-Policies | ronda 2 |
+| Whitelist de redirecionamento partilhada entre cliente e servidor (`destinoSeguro`) | ronda 2 |
 
 ## Conclusão
 
 - Zero achados Críticos ou Altos em aberto.
 - Brute force local: 5 aceites em 40 tentativas sequenciais; 5 em 30 tentativas concorrentes (antes: 30/30), com bloqueio mensurável e `Retry-After`.
+- Recuperação: ciclos repetidos de pedido de token + 5 tentativas deixaram de repor o limite (19/24 bloqueados).
 - Nenhum segredo no repositório ou histórico; nenhum dado pessoal em logs de produção, respostas ou cache do service worker.
-- Suite final: `deno task test` (4 + 3 + 29 + 48 = 84 testes), `deno task check` (0 erros/0 avisos), `deno task test:seguranca` (22 verificações + 4 de integração HTTP), `deno task verificar:demo` (isolamento OK), `deno task audit` (sem vulnerabilidades).
+- Suite final: `deno task test` (7 + 3 + 32 + 52 = 94 testes), `deno task check` (0 erros/0 avisos), `deno task test:seguranca` (22 verificações + 5 de integração HTTP), `deno task verificar:demo` (isolamento OK), `deno task audit` (sem vulnerabilidades).

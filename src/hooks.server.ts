@@ -3,11 +3,15 @@ import { redirect, type Handle } from '@sveltejs/kit';
 import { origemConfigurada } from '#lib/ambiente-servidor';
 import { validarSessao } from '../db/autenticacao.ts';
 import { exigirOrigem } from '#lib/seguranca/csrf';
+import { exigirConfiguracaoSegura } from '#lib/seguranca/config-segura';
 
 export const handle: Handle = async ({ event, resolve }) => {
   // Durante o prerender da build estática não há sessão nem utilizadores:
   // a guarda real só corre no servidor com base de dados.
   if (building) return resolve(event);
+
+  // Falha fechado se o servidor arrancar com uma configuração insegura.
+  exigirConfiguracaoSegura();
 
   // Protege todas as rotas que alteram estado, incluindo as que usam JSON:
   // a verificação de Origin do SvelteKit cobre apenas pedidos de formulário.
@@ -43,6 +47,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  response.headers.set('X-Permitted-Cross-Domain-Policies', 'none');
 
   // HSTS só faz sentido em HTTPS. Em HTTP local não é enviado, para não
   // bloquear o desenvolvimento com ORIGIN=http://localhost.

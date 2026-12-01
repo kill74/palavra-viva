@@ -128,6 +128,42 @@ Deno.test('recuperação: log de desenvolvimento não expõe o email completo', 
   }
 });
 
+Deno.test('2FA: confirma password atual e nunca expõe o segredo no estado', async () => {
+  // Base isolada: os testes anteriores já criaram professoras e fecharam
+  // o registo público pela política de convite.
+  const isolada = await Deno.makeTempFile({ suffix: '.sqlite' });
+  const anterior = Deno.env.get('PALAVRA_VIVA_DB');
+  Deno.env.set('PALAVRA_VIVA_DB', isolada);
+  const { fecharBase } = await import('./cliente.ts');
+  fecharBase();
+  try {
+    const { confirmarPassword, estado2fa, ativar2fa } = await import('./autenticacao.ts');
+    const conta = await registarUtilizador({
+      email: '2fa@palavraviva.pt',
+      nome: 'Professora 2FA',
+      password: 'SenhaForte123',
+      papel: 'professora'
+    });
+    const id = conta.utilizador!.id;
+    assertEquals(await confirmarPassword(id, 'SenhaForte123'), true);
+    assertEquals(await confirmarPassword(id, 'SenhaErrada123'), false);
+    assertEquals(await confirmarPassword('conta-inexistente', 'SenhaForte123'), false);
+
+    const { codigoAtual, gerarSecret } = await import('./totp.ts');
+    const secret = gerarSecret();
+    const ativacao = await ativar2fa(id, secret, await codigoAtual(secret));
+    assertEquals(ativacao.ok, true);
+
+    const estado = estado2fa(id);
+    assertEquals(estado.ativo, true);
+    assertEquals('secret' in estado, false, 'o segredo TOTP não pode sair do servidor');
+  } finally {
+    fecharBase();
+    if (anterior) Deno.env.set('PALAVRA_VIVA_DB', anterior);
+    else Deno.env.delete('PALAVRA_VIVA_DB');
+  }
+});
+
 Deno.test('recuperação: token inválido não redefine password', async () => {
   const { redefinirPassword } = await import('./autenticacao.ts');
   const erros = await redefinirPassword('token-inexistente', 'SenhaForte123');
