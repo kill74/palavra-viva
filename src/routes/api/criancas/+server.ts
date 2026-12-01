@@ -8,6 +8,7 @@ import {
 import { RepositorioDb } from '#lib/repositorios/db';
 import { contextoDaProfessora } from '#lib/autorizacao/contexto';
 import { base } from '../../../../db/cliente.ts';
+import { normalizarEmail } from '../../../../db/seguranca.ts';
 import type { RequestHandler } from './$types';
 
 /** Só professoras, e apenas crianças da sua própria turma. */
@@ -65,7 +66,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   // Validar a conta ANTES de gravar a criança: se a validação falhar depois,
   // ficaria um registo órfão sem utilizador associado.
   const errosConta = validarPassword(dados.password);
-  const email = dados.email.trim().toLocaleLowerCase('pt-PT');
+  const email = normalizarEmail(dados.email);
   if (errosConta.length > 0 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return Response.json(
       { erro: errosConta.join(' ') || 'Escreve um email válido.' },

@@ -2,6 +2,7 @@ import { base, transacao } from './cliente.ts';
 import {
   hashPassword,
   idSeguro,
+  normalizarEmail,
   verificarPassword,
   verificarPasswordFantasma
 } from './seguranca.ts';
@@ -49,7 +50,7 @@ export function validarRegisto(
   papel: Papel
 ): string[] {
   const erros: string[] = [];
-  const emailLimpo = email.trim().toLocaleLowerCase('pt-PT');
+  const emailLimpo = normalizarEmail(email);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLimpo)) {
     erros.push('Escreve um email válido.');
   }
@@ -93,7 +94,7 @@ export async function registarUtilizador(dados: {
   const erros = validarRegisto(dados.email, dados.nome, dados.password, dados.papel);
   if (erros.length > 0) return { erros };
 
-  const email = dados.email.trim().toLocaleLowerCase('pt-PT');
+  const email = normalizarEmail(dados.email);
   const db = base();
   const existente = db.prepare('SELECT id FROM utilizadores WHERE email = ?').get(email);
   if (existente) return { erros: ['Já existe uma conta com esse email.'] };
@@ -142,7 +143,7 @@ export async function entrar(
 ): Promise<ResultadoLogin> {
   const db = base();
   const linha = db.prepare('SELECT * FROM utilizadores WHERE email = ?')
-    .get(email.trim().toLocaleLowerCase('pt-PT')) as LinhaUtilizador | undefined;
+    .get(normalizarEmail(email)) as LinhaUtilizador | undefined;
 
   // Mensagem genérica: não revelamos se o email existe.
   const erroGenerico = 'Email ou palavra-passe incorretos.';
@@ -245,7 +246,7 @@ export async function criarContaCrianca(dados: {
   const erros = validarRegisto(dados.email, dados.nome, dados.password, 'crianca');
   if (erros.length > 0) return { erros };
 
-  const email = dados.email.trim().toLocaleLowerCase('pt-PT');
+  const email = normalizarEmail(dados.email);
   const db = base();
   if (db.prepare('SELECT id FROM utilizadores WHERE email = ?').get(email)) {
     return { erros: ['Já existe uma conta com esse email.'] };
@@ -269,7 +270,7 @@ export async function atualizarContaCrianca(dados: {
   email: string;
   password: string;
 }): Promise<string[]> {
-  const email = dados.email.trim().toLocaleLowerCase('pt-PT');
+  const email = normalizarEmail(dados.email);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return ['Escreve um email válido.'];
   const errosSenha = validarPassword(dados.password);
   if (errosSenha.length > 0) return errosSenha;
@@ -305,7 +306,7 @@ export type PedidoRecuperacao = { token: string; email: string; existe: boolean 
  */
 export async function pedirRecuperacao(email: string): Promise<PedidoRecuperacao> {
   const token = idSeguro();
-  const limpo = email.trim().toLocaleLowerCase('pt-PT');
+  const limpo = normalizarEmail(email);
   const db = base();
   const linha = db.prepare('SELECT id, email FROM utilizadores WHERE email = ?')
     .get(limpo) as { id: string; email: string } | undefined;

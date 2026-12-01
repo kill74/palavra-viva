@@ -1,5 +1,5 @@
 import { assertEquals, assertStringIncludes } from 'jsr:@std/assert';
-import type { Crianca, RegistoEscrita, Sessao } from '../data/tipos.ts';
+import type { Crianca, Sessao } from '../data/tipos.ts';
 import { relatorioDaTurma } from './relatorio.ts';
 
 const crianca = (id: string, nome: string, fase: 1 | 2 | 3): Crianca => ({

@@ -5,9 +5,9 @@
     "dev": "deno run -A npm:vite dev",
     "build": "deno run -A npm:vite build",
     "preview": "deno run -A npm:vite preview",
-    "sync": "deno run -A npm:@sveltejs/kit@3.1.1 sync",
+    "sync": "deno run -A npm:@sveltejs/kit@3.4.1 sync",
     "check": "deno run -A npm:svelte-check --tsconfig ./tsconfig.json",
-    "test": "deno test --allow-read --allow-env src/lib/seguranca/csrf.test.ts && deno test --allow-read static/sw.test.ts && deno test --allow-read src/lib/utils/revisao.test.ts src/lib/utils/relatorio.test.ts src/lib/utils/recomendacao.test.ts src/lib/utils/backup.test.ts src/lib/utils/destino.test.ts src/lib/utils/caderno.test.ts src/lib/data/pipu.test.ts src/lib/utils/frase-dia.test.ts src/lib/utils/metricas.test.ts && PALAVRA_VIVA_DB=:memory: deno test --allow-read --allow-write --allow-env db/tokens.test.ts db/db.test.ts db/escopo.test.ts db/autenticacao.test.ts db/rate-limit.test.ts db/totp.test.ts db/recuperacao-email.test.ts db/fila-hashes.test.ts db/protecao-dados.test.ts scripts/lexico-validar.test.ts src/lib/repositorios/db.test.ts",
+    "test": "deno test --allow-read --allow-env src/lib/seguranca/csrf.test.ts && deno test --allow-read static/sw.test.ts && deno test --allow-read src/lib/utils/revisao.test.ts src/lib/utils/relatorio.test.ts src/lib/utils/recomendacao.test.ts src/lib/utils/backup.test.ts src/lib/utils/destino.test.ts src/lib/utils/caderno.test.ts src/lib/data/pipu.test.ts src/lib/utils/frase-dia.test.ts src/lib/utils/metricas.test.ts && PALAVRA_VIVA_DB=:memory: deno test --allow-read --allow-write --allow-env db/tokens.test.ts db/seguranca.test.ts db/db.test.ts db/escopo.test.ts db/autenticacao.test.ts db/rate-limit.test.ts db/totp.test.ts db/recuperacao-email.test.ts db/fila-hashes.test.ts db/protecao-dados.test.ts scripts/lexico-validar.test.ts src/lib/repositorios/db.test.ts",
     "db:seed": "deno run --allow-read --allow-write --allow-env db/seed.ts",
     "conta:senha": "deno run --allow-read --allow-write --allow-env db/redefinir-password.ts",
     "dados:purgar": "deno run --allow-read --allow-write --allow-env db/purgar.ts",
@@ -20,12 +20,12 @@
   },
   "imports": {
     "@sveltejs/adapter-static": "npm:@sveltejs/adapter-static@4.0.1",
-    "@sveltejs/kit": "npm:@sveltejs/kit@3.1.1",
-    "@sveltejs/vite-plugin-svelte": "npm:@sveltejs/vite-plugin-svelte@7.3.1",
-    "svelte": "npm:svelte@5.57.3",
+    "@sveltejs/kit": "npm:@sveltejs/kit@3.4.1",
+    "@sveltejs/vite-plugin-svelte": "npm:@sveltejs/vite-plugin-svelte@7.3.2",
+    "svelte": "npm:svelte@5.59.2",
     "svelte-check": "npm:svelte-check@4.7.8",
     "typescript": "npm:typescript@6.0.3",
-    "vite": "npm:vite@8.3.6"
+    "vite": "npm:vite@8.4.0"
   },
   "compilerOptions": {
     "types": ["svelte", "vite/client", "node"]

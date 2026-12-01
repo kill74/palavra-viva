@@ -152,6 +152,17 @@ export function verificarPasswordFantasma(password: string): Promise<boolean> {
   return hashFalso.then((guardado) => verificarPassword(password, guardado));
 }
 
+/**
+ * Normaliza um endereço de email antes de qualquer pesquisa ou comparação.
+ * Centralizar esta regra evita que um chamador esqueça `trim` ou a caixa e
+ * crie contas duplicadas. A localização `pt-PT` é deliberada: o código de
+ * teclado português usa caracteres como `ç` e `ã` também em domínios IDN.
+ * Não usar em `chaveLimitador`: ali o identificador também pode ser um IP.
+ */
+export function normalizarEmail(email: string): string {
+  return email.trim().toLocaleLowerCase('pt-PT');
+}
+
 /** Identificador opaco para sessões e contas. */
 export function idSeguro(): string {
   return crypto.randomUUID();
