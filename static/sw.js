@@ -1,13 +1,29 @@
 /* Service worker do Palavra Viva: leitura offline das palavras, imagens e áudios. */
 const NOME = 'palavra-viva-v2';
 // A lista é gerada a partir do manifesto do léxico por scripts/gerar-precache.ts.
+/**
+ * Guarda um recurso no cache. Ao contrário de `cache.add`, aceita o 404.html:
+ * o servidor responde-lhe com estado 404, mas é a página de fallback que o
+ * service worker precisa de ter offline. Respostas inesperadas continuam a ser
+ * ignoradas, para uma falha de rede não impedir a instalação.
+ */
+function guardar(cache, caminho) {
+  return fetch(caminho)
+    .then((resposta) => {
+      if (resposta.ok || caminho.endsWith('404.html')) {
+        return cache.put(caminho, resposta.clone());
+      }
+    })
+    .catch(() => undefined);
+}
+
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
     fetch('./sw-recursos.json')
       .then((resposta) => resposta.json())
       .catch(() => [])
       .then((recursos) => caches.open(NOME).then((cache) => Promise.all(
-        recursos.map((caminho) => cache.add(caminho).catch(() => undefined))
+        recursos.map((caminho) => guardar(cache, caminho))
       )))
       .then(() => self.skipWaiting())
   );
@@ -76,8 +92,23 @@ self.addEventListener('fetch', (evento) => {
     return;
   }
 
-  // Navegação: apenas a rede, sem fallback de cache. Assim uma versão antiga
-  // (possivelmente vulnerável) nunca é servida indefinidamente após uma
-  // atualização, e nenhum HTML com dados da sessão fica retido no browser.
-  evento.respondWith(fetch(pedido).catch(() => caches.match('./404.html') ?? Response.error()));
+  // Navegação pública: rede primeiro (nunca uma versão antiga por omissão).
+  // Se a rede falhar, serve a página já visitada ou o 404 estático. As rotas
+  // privadas nunca chegam aqui: `ePrivado` devolve o pedido à rede e nada é
+  // guardado, pelo que uma página com sessão não fica disponível offline.
+  evento.respondWith(
+    fetch(pedido)
+      .then((resposta) => {
+        if (podeCachear(resposta) && resposta.type === 'basic') {
+          const copia = resposta.clone();
+          void caches.open(NOME).then((cache) => cache.put(pedido, copia));
+        }
+        return resposta;
+      })
+      .catch(() =>
+        caches.match(pedido)
+          .then((emCache) => emCache ?? caches.match('./404.html'))
+          .then((resposta) => resposta ?? Response.error())
+      )
+  );
 });

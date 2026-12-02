@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { Crianca } from '#lib/data/tipos';
+import { normalizarPerfil } from '#lib/data/tipos';
 import {
   atualizarContaCrianca,
   criarContaCrianca,
@@ -37,19 +38,21 @@ async function gravarCrianca(
 
   if (existente) {
     db.prepare(`UPDATE criancas SET nome=?, idade=?, fase=?, cor=?, nota=?,
-      palavras_trabalhadas=? WHERE id=?`)
+      palavras_trabalhadas=?, perfil=? WHERE id=?`)
       .run(crianca.nome, crianca.idade, crianca.fase, crianca.cor, crianca.nota,
-        JSON.stringify(crianca.palavrasTrabalhadas), crianca.id);
+        JSON.stringify(crianca.palavrasTrabalhadas),
+        JSON.stringify(normalizarPerfil(crianca.perfil)), crianca.id);
     return { nome: crianca.nome, utilizadorId: existente.utilizador_id };
   }
 
   // A coluna utilizador_id é obrigatória; associamos primeiro à professora
   // e `criarContaCrianca` troca pelo id da conta da criança.
   db.prepare(`INSERT INTO criancas
-    (id, utilizador_id, turma_id, nome, idade, fase, cor, nota, palavras_trabalhadas)
-    VALUES (?, ?, (SELECT id FROM turmas WHERE professora_id = ? LIMIT 1), ?, ?, ?, ?, ?, ?)`)
+    (id, utilizador_id, turma_id, nome, idade, fase, cor, nota, palavras_trabalhadas, perfil)
+    VALUES (?, ?, (SELECT id FROM turmas WHERE professora_id = ? LIMIT 1), ?, ?, ?, ?, ?, ?, ?)`)
     .run(crianca.id, professoraId, professoraId, crianca.nome, crianca.idade,
-      crianca.fase, crianca.cor, crianca.nota, JSON.stringify(crianca.palavrasTrabalhadas));
+      crianca.fase, crianca.cor, crianca.nota, JSON.stringify(crianca.palavrasTrabalhadas),
+      JSON.stringify(normalizarPerfil(crianca.perfil)));
   return { nome: crianca.nome, utilizadorId: null };
 }
 

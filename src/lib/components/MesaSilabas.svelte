@@ -144,6 +144,17 @@
     erro = false;
   }
 
+  /** Move uma sílaba escolhida uma posição, para ordenar só com o teclado. */
+  function mover(indice: number, direcao: -1 | 1) {
+    if (sucesso) return;
+    const destino = indice + direcao;
+    if (destino < 0 || destino >= escolhidas.length) return;
+    const copia = [...escolhidas];
+    [copia[indice], copia[destino]] = [copia[destino], copia[indice]];
+    escolhidas = copia;
+    erro = false;
+  }
+
   function limpar() {
     escolhidas = [];
     erro = false;
@@ -195,20 +206,58 @@
       >
         {#each palavra.silabas as _, indice}
           {#if escolhidas[indice]}
-            <button
-              type="button"
-              class="slot preenchido"
-              class:sucesso
-              aria-label="Remover a sílaba {textoDoChip(escolhidas[indice])}"
-              onclick={() => remover(indice)}
-            >
-              {textoDoChip(escolhidas[indice])}
-            </button>
+            <div class="slot-grupo">
+              <button
+                type="button"
+                class="slot preenchido"
+                class:sucesso
+                aria-label="Remover a sílaba {textoDoChip(escolhidas[indice])}"
+                onclick={() => remover(indice)}
+              >
+                {textoDoChip(escolhidas[indice])}
+              </button>
+              {#if !sucesso}
+                <div class="slot-controles">
+                  <button
+                    type="button"
+                    class="slot-controlo"
+                    disabled={indice === 0}
+                    onclick={() => mover(indice, -1)}
+                    aria-label="Mover {textoDoChip(escolhidas[indice])} para a esquerda"
+                  >
+                    <Icone nome="seta-esquerda" tamanho={15} />
+                  </button>
+                  <button
+                    type="button"
+                    class="slot-controlo"
+                    disabled={indice >= escolhidas.length - 1}
+                    onclick={() => mover(indice, 1)}
+                    aria-label="Mover {textoDoChip(escolhidas[indice])} para a direita"
+                  >
+                    <Icone nome="seta" tamanho={15} />
+                  </button>
+                  <button
+                    type="button"
+                    class="slot-controlo"
+                    onclick={() => remover(indice)}
+                    aria-label="Remover {textoDoChip(escolhidas[indice])}"
+                  >
+                    <Icone nome="x" tamanho={15} />
+                  </button>
+                </div>
+              {/if}
+            </div>
           {:else}
             <span class="slot" aria-hidden="true">?</span>
           {/if}
         {/each}
       </div>
+
+      <p class="visualmente-oculto" aria-live="polite">
+        {escolhidas.length === 0
+          ? 'Nenhuma sílaba escolhida.'
+          : `Sílabas escolhidas: ${escolhidas.map((id) => textoDoChip(id)).join(', ')}.`}
+      </p>
 
       <div class="chips">
         {#each chips as chip}
@@ -356,6 +405,36 @@
     outline: 2px dashed var(--cobalto);
     outline-offset: 4px;
     background: var(--cobalto-fundo);
+  }
+
+  .slot-grupo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+  }
+
+  .slot-controles {
+    display: flex;
+    gap: 0.12rem;
+  }
+
+  .slot-controlo {
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    border: 1.5px solid var(--linha-ficha);
+    border-radius: var(--raio-pill);
+    background: var(--papel-ficha);
+    color: var(--tinta-ficha);
+    cursor: pointer;
+  }
+
+  .slot-controlo:disabled {
+    opacity: 0.35;
+    cursor: default;
   }
 
   .slot {

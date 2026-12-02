@@ -7,6 +7,7 @@
     DESCRICAO_TIPO,
     NOMES_FASE,
     NOMES_TIPO,
+    maxTentativasDe,
     type Recurso,
     type Resposta,
     type TipoAtividade
@@ -28,14 +29,16 @@
 
   type Resultado = 'a-jogar' | 'errado' | 'certo' | 'revelado';
 
-  // Instruções pré-geradas em pt-PT: uma por formato, quando existe.
-  const AUDIO_INSTRUCAO: Partial<Record<TipoAtividade, string>> = {
+  // Instruções pré-geradas em pt-PT: uma por formato.
+  const AUDIO_INSTRUCAO: Record<TipoAtividade, string> = {
     cartao: 'cartao.mp3',
     reconhecimento: 'reconhecimento.mp3',
     associacao: 'associacao.mp3',
     silabas: 'silabas.mp3',
-    ordem: 'silabas.mp3',
-    frase: 'frase.mp3'
+    ordem: 'ordem.mp3',
+    frase: 'frase.mp3',
+    rima: 'rima.mp3',
+    ditado: 'ditado.mp3'
   };
 
   let criancaId = $state('');
@@ -105,6 +108,7 @@
   );
   const bloqueado = $derived(resultado === 'certo' || resultado === 'revelado');
   const total = $derived(fila.length);
+  const limiteTentativas = $derived(atividade ? maxTentativasDe(atividade) : 2);
 
   const chips = $derived.by(() => {
     if (!atividade) return [];
@@ -237,6 +241,9 @@
 
   function finalizar(autonoma: boolean, revelado: boolean) {
     if (!atividade || bloqueado) return;
+    // Revelar a resposta é sempre uma ajuda: fica registado para a professora
+    // distinguir uma leitura autónoma de uma leitura apoiada.
+    if (revelado) ajudasAtuais += 1;
     const tentativas = Math.max(1, tentativasAtuais);
     respostas = [
       ...respostas,
@@ -275,7 +282,7 @@
 
     tentativasAtuais += 1;
     ultimaErrada = valor;
-    if (tentativasAtuais >= 2) {
+    if (tentativasAtuais >= limiteTentativas) {
       finalizar(false, true);
     } else {
       resultado = 'errado';
@@ -308,6 +315,16 @@
     escolhidas = escolhidas.filter((_, i) => i !== posicao);
   }
 
+  /** Move uma sílaba escolhida uma posição, para reordenar só com o teclado. */
+  function moverSilaba(posicao: number, direcao: -1 | 1) {
+    if (bloqueado) return;
+    const destino = posicao + direcao;
+    if (destino < 0 || destino >= escolhidas.length) return;
+    const copia = [...escolhidas];
+    [copia[posicao], copia[destino]] = [copia[destino], copia[posicao]];
+    escolhidas = copia;
+  }
+
   function verificarSilabas() {
     if (!atividade || bloqueado) return;
     if (escolhidas.length !== atividade.silabas.length) return;
@@ -320,7 +337,7 @@
       return;
     }
     tentativasAtuais += 1;
-    if (tentativasAtuais >= 2) {
+    if (tentativasAtuais >= limiteTentativas) {
       finalizar(false, true);
     } else {
       resultado = 'errado';
@@ -418,7 +435,8 @@
           <p>
             {#if respostas.length > 0}
               Fizeste {respostas.length} {respostas.length === 1 ? 'atividade' : 'atividades'}.
-              {autonomias} {autonomias === 1 ? 'foi resolvida' : 'foram resolvidas'} sem ajuda.
+              {autonomias} {autonomias === 1 ? 'foi resolvida' : 'foram resolvidas'} de forma
+              autónoma.
             {:else}
               Não chegaste a responder. Podes começar outra vez quando quiseres.
             {/if}
@@ -434,9 +452,9 @@
                 {#if resposta.revelou}
                   <span class="fim__selo fim__selo--aviso">resposta mostrada</span>
                 {:else if resposta.acertouPrimeira}
-                  <span class="fim__selo fim__selo--ok">sem ajuda</span>
+                  <span class="fim__selo fim__selo--ok">autónoma</span>
                 {:else}
-                  <span class="fim__selo fim__selo--info">com apoio</span>
+                  <span class="fim__selo fim__selo--info">apoiada</span>
                 {/if}
               </li>
             {/each}
@@ -587,18 +605,55 @@
                   {/if}
                   <div class="slots" role="group" aria-label="Sílabas escolhidas, por ordem">
                     {#each atividade.silabas as _, posicao (posicao)}
-                      <button
-                        type="button"
-                        class="slot"
-                        class:preenchido={Boolean(escolhidas[posicao])}
-                        disabled={bloqueado || !escolhidas[posicao]}
-                        onclick={() => removerSilaba(posicao)}
-                        aria-label={escolhidas[posicao] ? `Remover ${escolhidas[posicao].silaba} da posição ${posicao + 1}` : `Posição ${posicao + 1} vazia`}
-                      >
-                        {escolhidas[posicao]?.silaba ?? '?'}
-                      </button>
+                      <div class="slot-grupo">
+                        <button
+                          type="button"
+                          class="slot"
+                          class:preenchido={Boolean(escolhidas[posicao])}
+                          disabled={bloqueado || !escolhidas[posicao]}
+                          onclick={() => removerSilaba(posicao)}
+                          aria-label={escolhidas[posicao] ? `Remover ${escolhidas[posicao].silaba} da posição ${posicao + 1}` : `Posição ${posicao + 1} vazia`}
+                        >
+                          {escolhidas[posicao]?.silaba ?? '?'}
+                        </button>
+                        {#if escolhidas[posicao] && !bloqueado}
+                          <div class="slot-controles">
+                            <button
+                              type="button"
+                              class="slot-controlo"
+                              disabled={posicao === 0}
+                              onclick={() => moverSilaba(posicao, -1)}
+                              aria-label="Mover {escolhidas[posicao].silaba} para a esquerda"
+                            >
+                              <Icone nome="seta-esquerda" tamanho={16} />
+                            </button>
+                            <button
+                              type="button"
+                              class="slot-controlo"
+                              disabled={posicao >= escolhidas.length - 1}
+                              onclick={() => moverSilaba(posicao, 1)}
+                              aria-label="Mover {escolhidas[posicao].silaba} para a direita"
+                            >
+                              <Icone nome="seta" tamanho={16} />
+                            </button>
+                            <button
+                              type="button"
+                              class="slot-controlo"
+                              onclick={() => removerSilaba(posicao)}
+                              aria-label="Remover {escolhidas[posicao].silaba}"
+                            >
+                              <Icone nome="x" tamanho={16} />
+                            </button>
+                          </div>
+                        {/if}
+                      </div>
                     {/each}
                   </div>
+                  <p class="visualmente-oculto" aria-live="polite">
+                    {escolhidas.length === 0
+                      ? 'Nenhuma sílaba escolhida.'
+                      : `Sílabas escolhidas: ${escolhidas.map((e) => e.silaba).join(', ')}.`}
+                  </p>
                 </div>
               </div>
 
@@ -733,15 +788,14 @@
 
         {#if resultado === 'a-jogar' || resultado === 'errado'}
           <div class="ajudas">
-            {#if AUDIO_INSTRUCAO[atividade.tipo]}
-              <BotaoAudio
-                src={recursoEstatico(`audio/instrucoes/${AUDIO_INSTRUCAO[atividade.tipo]}`)}
-                rotulo="Ouvir a instrução"
-                rotuloAria="Ouvir a instrução: {instrucao}"
-                variante="fantasma"
-                tamanho="pequeno"
-              />
-            {/if}
+            <BotaoAudio
+              src={recursoEstatico(`audio/instrucoes/${AUDIO_INSTRUCAO[atividade.tipo]}`)}
+              rotulo="Ouvir a instrução"
+              rotuloAria="Ouvir a instrução: {instrucao}"
+              variante="fantasma"
+              tamanho="pequeno"
+              aoTocar={registarAudio}
+            />
             {#if atividade.tipo === 'silabas' || atividade.tipo === 'ordem'}
               <BotaoAudio
                 src={palavra.audio}
@@ -752,8 +806,14 @@
                 aoTocar={registarAudio}
               />
             {/if}
-            <button type="button" class="botao botao--fantasma botao--pequeno" onclick={usarDica}>
-              <Icone nome="olho" tamanho={16} /> {dicaVisivel ? 'Dica mostrada' : 'Quero uma dica'}
+            <button
+              type="button"
+              class="botao botao--fantasma botao--pequeno"
+              onclick={usarDica}
+              disabled={dicaVisivel}
+              aria-label={dicaVisivel ? 'Ajuda já mostrada' : 'Pedir ajuda com uma dica'}
+            >
+              <Icone nome="olho" tamanho={16} /> {dicaVisivel ? 'Ajuda mostrada' : 'Pedir ajuda'}
             </button>
           </div>
 
@@ -1250,6 +1310,36 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
+  }
+
+  .slot-grupo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+  }
+
+  .slot-controles {
+    display: flex;
+    gap: 0.15rem;
+  }
+
+  .slot-controlo {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1.5px solid var(--linha-forte);
+    border-radius: var(--raio-pill);
+    background: var(--papel-alto);
+    color: var(--tinta);
+    cursor: pointer;
+  }
+
+  .slot-controlo:disabled {
+    opacity: 0.35;
+    cursor: default;
   }
 
   .slot {

@@ -1,5 +1,16 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { Crianca, Recurso, RegistoEscrita, Sessao } from '#lib/data/tipos';
+import {
+  maxTentativasDe,
+  normalizarPerfil,
+  normalizarRecurso,
+  prototipoDe,
+  type Crianca,
+  type OrigemPrototipo,
+  type PerfilAcessibilidade,
+  type Recurso,
+  type RegistoEscrita,
+  type Sessao
+} from '#lib/data/tipos.ts';
 import { base } from '../../../db/cliente.ts';
 import { exigirIds, idsPermitidos, type ContextoDados } from '../../../db/escopo.ts';
 import type { EstadoDados, Repositorio } from './tipo.ts';
@@ -12,15 +23,35 @@ function json<T>(texto: string, fallback: T): T {
   }
 }
 
+/**
+ * Serialização com chaves ordenadas, usada para comparar uma versão antiga
+ * com a nova independentemente da ordem em que os campos foram construídos.
+ */
+function jsonEstavel(valor: unknown): string {
+  if (Array.isArray(valor)) {
+    return `[${valor.map(jsonEstavel).join(',')}]`;
+  }
+  if (valor && typeof valor === 'object') {
+    const objeto = valor as Record<string, unknown>;
+    return `{${Object.keys(objeto)
+      .filter((chave) => objeto[chave] !== undefined)
+      .sort()
+      .map((chave) => `${JSON.stringify(chave)}:${jsonEstavel(objeto[chave])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(valor) ?? 'null';
+}
+
 type LinhaCrianca = {
   id: string; nome: string; idade: number; fase: number; cor: string;
-  nota: string; palavras_trabalhadas: string;
+  nota: string; palavras_trabalhadas: string; perfil: string | null;
 };
 
 type LinhaRecurso = Record<string, unknown> & {
   id: string; crianca_id: string; palavra_id: string; palavra: string;
   silabas: string; frase: string; tipo: string; fase: number; opcoes: string;
   resposta_correta: string | null; apoios: string; estado: string; origem: string;
+  max_tentativas: number; prototipo_origem: string;
   prompt: string; modelo: string; criado_em: string; aprovado_em: string | null;
   feedback_certo: string; feedback_errado: string; validacao: string;
 };
@@ -38,7 +69,8 @@ function paraCrianca(l: LinhaCrianca): Crianca {
     id: l.id, nome: l.nome, idade: l.idade, fase: l.fase as Crianca['fase'],
     cor: l.cor as Crianca['cor'],
     palavrasTrabalhadas: json(l.palavras_trabalhadas, [] as string[]),
-    nota: l.nota
+    nota: l.nota,
+    perfil: normalizarPerfil(json<Partial<PerfilAcessibilidade>>(l.perfil ?? '{}', {}))
   };
 }
 
@@ -51,6 +83,10 @@ function paraRecurso(l: LinhaRecurso): Recurso {
     respostaCorreta: l.resposta_correta ?? undefined,
     apoios: json(l.apoios, { imagem: false, audio: false, silabas: false }),
     estado: l.estado as Recurso['estado'], origem: l.origem as Recurso['origem'],
+    maxTentativas: maxTentativasDe({ maxTentativas: l.max_tentativas }),
+    prototipoOrigem: prototipoDe({
+      prototipoOrigem: l.prototipo_origem as OrigemPrototipo | undefined
+    }),
     prompt: l.prompt, modelo: l.modelo, criadoEm: l.criado_em,
     aprovadoEm: l.aprovado_em ?? undefined,
     feedbackCerto: l.feedback_certo, feedbackErrado: l.feedback_errado,
@@ -165,9 +201,10 @@ export class RepositorioDb implements Repositorio {
       // `utilizador_id` e `turma_id` pertencem à conta e não são enviados pelo
       // navegador: atualizamos só os campos pedagógicos.
       db.prepare(`UPDATE criancas SET nome=?, idade=?, fase=?, cor=?, nota=?,
-        palavras_trabalhadas=? WHERE id=?`)
+        palavras_trabalhadas=?, perfil=? WHERE id=?`)
         .run(c.nome, c.idade, c.fase, c.cor, c.nota,
-          JSON.stringify(c.palavrasTrabalhadas), c.id);
+          JSON.stringify(c.palavrasTrabalhadas),
+          JSON.stringify(normalizarPerfil(c.perfil)), c.id);
     }
 
     this.apagarForaDoEstado('recursos', estado.recursos.map((r) => r.id), permitidos, db);
@@ -204,7 +241,7 @@ export class RepositorioDb implements Repositorio {
     const antes = paraRecurso(anterior);
     // Evita snapshots repetidos de estados idênticos (aprovar/devolver já
     // altera o estado, por isso essas transições continuam a ser registadas).
-    if (JSON.stringify(antes) === JSON.stringify(r)) return;
+    if (jsonEstavel(antes) === jsonEstavel(r)) return;
     db.prepare(`INSERT INTO historico_recursos
       (recurso_id, crianca_id, estado, criado_em, dados)
       VALUES (?, ?, ?, ?, ?)`)
@@ -213,16 +250,23 @@ export class RepositorioDb implements Repositorio {
   }
 
   private inserirRecurso(r: Recurso, db: DatabaseSync = base()): void {
-    this.guardarHistorico(r, db);
+    // Normaliza antes de comparar com a versão anterior: assim gravar duas
+    // vezes o mesmo estado não cria snapshots repetidos no histórico.
+    const normalizado = normalizarRecurso(r);
+    this.guardarHistorico(normalizado, db);
     db.prepare(`INSERT OR REPLACE INTO recursos
       (id, crianca_id, palavra_id, palavra, silabas, frase, tipo, fase, opcoes,
-       resposta_correta, apoios, estado, origem, prompt, modelo, criado_em,
-       aprovado_em, feedback_certo, feedback_errado, validacao)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-      .run(r.id, r.criancaId, r.palavraId, r.palavra, JSON.stringify(r.silabas), r.frase,
-        r.tipo, r.fase, JSON.stringify(r.opcoes), r.respostaCorreta ?? null,
-        JSON.stringify(r.apoios), r.estado, r.origem, r.prompt, r.modelo, r.criadoEm,
-        r.aprovadoEm ?? null, r.feedbackCerto, r.feedbackErrado, JSON.stringify(r.validacao));
+       resposta_correta, apoios, estado, origem, max_tentativas, prototipo_origem,
+       prompt, modelo, criado_em, aprovado_em, feedback_certo, feedback_errado, validacao)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(normalizado.id, normalizado.criancaId, normalizado.palavraId, normalizado.palavra,
+        JSON.stringify(normalizado.silabas), normalizado.frase, normalizado.tipo,
+        normalizado.fase, JSON.stringify(normalizado.opcoes),
+        normalizado.respostaCorreta ?? null, JSON.stringify(normalizado.apoios),
+        normalizado.estado, normalizado.origem, maxTentativasDe(normalizado),
+        prototipoDe(normalizado), normalizado.prompt, normalizado.modelo,
+        normalizado.criadoEm, normalizado.aprovadoEm ?? null, normalizado.feedbackCerto,
+        normalizado.feedbackErrado, JSON.stringify(normalizado.validacao));
   }
 
   private inserirSessao(s: Sessao, db: DatabaseSync = base()): void {

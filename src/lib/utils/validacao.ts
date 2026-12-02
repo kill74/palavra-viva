@@ -8,7 +8,11 @@
  * todos estejam `ok`, e é usado como guarda final na store.
  */
 import { LIGACOES, PALAVRAS, VOCABULARIO_EXTRA, porId, porTexto } from '#lib/data/palavras';
-import type { Recurso, ValidacaoItem } from '#lib/data/tipos';
+import {
+  normalizarRecurso,
+  type Recurso,
+  type ValidacaoItem
+} from '#lib/data/tipos';
 import { mesmoTexto, proximidade, rimam } from './similaridade';
 
 /** Confirma que não há opções vazias nem repetidas, ignorando maiúsculas. */
@@ -207,5 +211,8 @@ export function recursoValido(r: Recurso): boolean {
 }
 
 export function comValidacao(r: Recurso): Recurso {
-  return { ...r, validacao: validarRecurso(r) };
+  // Normaliza os campos do TP2 antes de validar: dados antigos passam a ter
+  // os valores por omissão e nenhuma verificação depende de campos em falta.
+  const normalizado = normalizarRecurso(r);
+  return { ...normalizado, validacao: validarRecurso(normalizado) };
 }

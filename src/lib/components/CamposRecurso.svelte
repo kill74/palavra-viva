@@ -1,6 +1,13 @@
 <script lang="ts">
   import { PALAVRAS, porId, porTexto } from '#lib/data/palavras';
-  import { NOMES_TIPO, type Recurso } from '#lib/data/tipos';
+  import {
+    NOMES_ORIGEM,
+    NOMES_TIPO,
+    maxTentativasDe,
+    prototipoDe,
+    type OrigemPrototipo,
+    type Recurso
+  } from '#lib/data/tipos';
   import { feedbackCerto, feedbackErrado, rimasDe } from '#lib/utils/gerador';
   import Icone from './Icone.svelte';
 
@@ -216,6 +223,39 @@
     <label><input type="checkbox" bind:checked={recurso.apoios.silabas} /> Mostrar sílabas</label>
   </fieldset>
 
+  <div class="campo campo--curto">
+    <label for="campo-tentativas">Tentativas antes de mostrar a resposta</label>
+    <select
+      id="campo-tentativas"
+      value={maxTentativasDe(recurso)}
+      onchange={(e) => (recurso.maxTentativas = Number(e.currentTarget.value))}
+    >
+      <option value={1}>1 tentativa</option>
+      <option value={2}>2 tentativas (recomendado)</option>
+      <option value={3}>3 tentativas</option>
+      <option value={4}>4 tentativas</option>
+    </select>
+    <p class="campo__ajuda">
+      Depois deste número de erros, a resposta é mostrada e conta como ajuda. Nunca é uma nota.
+    </p>
+  </div>
+
+  <div class="campo campo--curto">
+    <label for="campo-origem">Origem do protótipo</label>
+    <select
+      id="campo-origem"
+      value={prototipoDe(recurso)}
+      onchange={(e) => (recurso.prototipoOrigem = e.currentTarget.value as OrigemPrototipo)}
+    >
+      {#each Object.entries(NOMES_ORIGEM) as [valor, nome] (valor)}
+        <option value={valor}>{nome}</option>
+      {/each}
+    </select>
+    <p class="campo__ajuda">
+      Regista de que protótipo do TP1 veio esta atividade. Aparece no selo da pré-visualização.
+    </p>
+  </div>
+
   <p class="tipo-nota">Formato: <strong>{NOMES_TIPO[recurso.tipo]}</strong>. Para mudar de formato, cria uma nova proposta no estúdio.</p>
 </div>
 
@@ -230,6 +270,10 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.85rem;
+  }
+
+  .campo--curto {
+    max-width: 22rem;
   }
 
   .aviso-erro {

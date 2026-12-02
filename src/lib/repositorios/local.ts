@@ -1,4 +1,5 @@
 import { ESCRITAS_DEMO, RECURSOS_DEMO, SESSOES_DEMO, TURMA } from '#lib/data/demo';
+import { normalizarCrianca } from '#lib/data/tipos';
 import { comValidacao } from '#lib/utils/validacao';
 import type { ContextoDados, EstadoDados, Repositorio } from './tipo.ts';
 
@@ -24,7 +25,7 @@ export class RepositorioLocal implements Repositorio {
       return {
         versao: 1,
         criancas: Array.isArray(dados.criancas) && dados.criancas.length > 0
-          ? dados.criancas
+          ? dados.criancas.map((c) => normalizarCrianca(c))
           : estadoInicial().criancas,
         recursos: Array.isArray(dados.recursos)
           ? dados.recursos.map((r) => comValidacao(r))

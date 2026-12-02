@@ -10,11 +10,13 @@ import type {
   Crianca,
   EstadoRecurso,
   Fase,
+  OrigemPrototipo,
   Recurso,
   RegistoEscrita,
   Sessao,
   TipoAtividade
 } from './tipos';
+import { MAX_TENTATIVAS_PADRAO } from './tipos';
 import { MODELO_IA, construirPrompt } from './prompts';
 import { obterPalavra } from './palavras';
 import { feedbackCerto, feedbackErrado } from '#lib/utils/gerador';
@@ -74,6 +76,8 @@ type DadosDemo = {
   respostaCorreta?: string;
   apoios: Apoios;
   estado: EstadoRecurso;
+  maxTentativas?: number;
+  prototipoOrigem?: OrigemPrototipo;
   criadoEm: string;
   aprovadoEm?: string;
 };
@@ -106,6 +110,8 @@ function recursoDemo(dados: DadosDemo): Recurso {
     apoios: { ...dados.apoios },
     estado: dados.estado,
     origem: 'ia-previa',
+    maxTentativas: dados.maxTentativas ?? MAX_TENTATIVAS_PADRAO,
+    prototipoOrigem: dados.prototipoOrigem ?? 'palavra-viva',
     prompt,
     modelo: MODELO_IA,
     criadoEm: dados.criadoEm,
@@ -127,6 +133,7 @@ export const RECURSOS_DEMO: Recurso[] = [
     opcoes: ['menina', 'menino', 'uva'],
     apoios: { imagem: true, audio: true, silabas: false },
     estado: 'aprovado',
+    maxTentativas: 3,
     criadoEm: '2026-11-04T16:10:00.000Z',
     aprovadoEm: '2026-11-04T16:14:00.000Z'
   }),
@@ -201,6 +208,8 @@ export const RECURSOS_DEMO: Recurso[] = [
     opcoes: [],
     apoios: { imagem: true, audio: true, silabas: true },
     estado: 'aprovado',
+    maxTentativas: 1,
+    prototipoOrigem: 'letrinhas',
     criadoEm: '2026-11-03T15:00:00.000Z',
     aprovadoEm: '2026-11-03T15:05:00.000Z'
   }),
@@ -225,6 +234,8 @@ export const RECURSOS_DEMO: Recurso[] = [
     opcoes: ['casa', 'janela', 'mesa', 'escada'],
     apoios: { imagem: false, audio: true, silabas: false },
     estado: 'aprovado',
+    maxTentativas: 4,
+    prototipoOrigem: 'letrinhas',
     criadoEm: '2026-11-06T10:00:00.000Z',
     aprovadoEm: '2026-11-06T10:04:00.000Z'
   }),

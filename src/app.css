@@ -282,6 +282,120 @@ main:focus {
   color: var(--tinta-ficha);
 }
 
+/* Perfil de acessibilidade -------------------------------------------------- */
+/* Os atributos são aplicados em <html> pelo layout, a partir do perfil da
+   criança ativa. Ficam fora dos componentes para valerem em todas as rotas. */
+
+html[data-contraste='alto'] {
+  --papel: #ffffff;
+  --papel-alto: #ffffff;
+  --papel-ficha: #ffffff;
+  --papel-ficha-baixo: #ffffff;
+  --tinta: #000000;
+  --tinta-suave: #111111;
+  --tinta-fraca: #222222;
+  --tinta-ficha: #000000;
+  --tinta-suave-ficha: #111111;
+  --tinta-fraca-ficha: #222222;
+  --linha: #000000;
+  --linha-forte: #000000;
+  --linha-ficha: #000000;
+  --cobalto: #0033cc;
+  --cobalto-fundo: #dbe4ff;
+  --link: #0033aa;
+  --link-ficha: #0033aa;
+  --coral: #b00000;
+  --coral-texto: #8a0000;
+  --coral-fundo: #ffe0dc;
+  --sol: #ffd000;
+  --sol-fundo: #fff2b3;
+  --verde: #005c40;
+  --verde-fundo: #d8f5e9;
+  --erro: #8a0000;
+  --sucesso: #004d33;
+  --foco: #000000;
+}
+
+/* No tema escuro, o alto contraste mantém as fichas claras (onde a tinta é
+   sempre escura) e reforça apenas as superfícies da página. */
+html[data-tema='escuro'][data-contraste='alto'] {
+  --papel: #000000;
+  --papel-alto: #000000;
+  --tinta: #ffffff;
+  --tinta-suave: #ffffff;
+  --tinta-fraca: #e8e8e8;
+  --linha: #ffffff;
+  --linha-forte: #ffffff;
+  --cobalto: #66a3ff;
+  --cobalto-fundo: #102b66;
+  --link: #9ec5ff;
+  --coral-fundo: #3a0000;
+  --sol-fundo: #3a3000;
+  --verde-fundo: #00291c;
+  --erro: #ffb3a6;
+  --sucesso: #8bdbbd;
+  --foco: #ffd86b;
+}
+
+html[data-espacamento='amplo'] body {
+  line-height: 1.9;
+  letter-spacing: 0.015em;
+  word-spacing: 0.12em;
+}
+
+html[data-espacamento='amplo'] p,
+html[data-espacamento='amplo'] li,
+html[data-espacamento='amplo'] dd,
+html[data-espacamento='amplo'] th,
+html[data-espacamento='amplo'] td,
+html[data-espacamento='amplo'] label {
+  line-height: 1.9;
+}
+
+html[data-espacamento='amplo'] p + p {
+  margin-top: 1em;
+}
+
+html[data-botao='grande'] .botao,
+html[data-botao='grande'] .audio__botao,
+html[data-botao='grande'] .chip {
+  min-height: 56px;
+  padding-block: 0.85rem;
+  font-size: var(--texto-l);
+}
+
+html[data-botao='grande'] .slot {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  font-size: var(--texto-l);
+}
+
+html[data-botao='grande'] .slot-controlo {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+/* A preferência explícita da criança tem o mesmo efeito da preferência do
+   sistema, mas sem depender dela. */
+html[data-movimento='reduzido'] {
+  scroll-behavior: auto;
+}
+
+html[data-movimento='reduzido'] *,
+html[data-movimento='reduzido'] *::before,
+html[data-movimento='reduzido'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-movimento='reduzido'] ::view-transition-old(root),
+html[data-movimento='reduzido'] ::view-transition-new(root) {
+  animation: none;
+}
+
 /* Estrutura ----------------------------------------------------------------- */
 
 .container {

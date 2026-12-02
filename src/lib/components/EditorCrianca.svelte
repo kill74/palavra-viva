@@ -1,8 +1,9 @@
 <script lang="ts">
   import { MODO_SERVIDOR } from '#lib/ambiente';
   import type { Crianca, Fase } from '#lib/data/tipos';
-  import { FASES, NOMES_COR } from '#lib/data/tipos';
+  import { FASES, NOMES_COR, normalizarPerfil, type PerfilAcessibilidade } from '#lib/data/tipos';
   import { idCurto } from '#lib/utils/formato';
+  import CamposPerfil from './CamposPerfil.svelte';
   import Icone from './Icone.svelte';
 
   let {
@@ -25,6 +26,7 @@
   let fase = $state<Fase>(dadosIniciais?.fase ?? 1);
   let cor = $state<Crianca['cor']>(dadosIniciais?.cor ?? 'coral');
   let nota = $state(dadosIniciais?.nota ?? '');
+  let perfil = $state<PerfilAcessibilidade>(normalizarPerfil(dadosIniciais?.perfil));
   let email = $state('');
   let password = $state('');
   let erro = $state('');
@@ -111,7 +113,8 @@
       fase,
       cor,
       nota: nota.trim(),
-      palavrasTrabalhadas: crianca?.palavrasTrabalhadas ?? []
+      palavrasTrabalhadas: crianca?.palavrasTrabalhadas ?? [],
+      perfil: normalizarPerfil(perfil)
     }, emailLimpo ? { email: emailLimpo, password } : undefined);
   }
 </script>
@@ -163,6 +166,10 @@
       <span>Nota da professora</span>
       <textarea bind:value={nota} rows="3" maxlength="240" placeholder="O que observaste nas sessões?"></textarea>
     </label>
+    <fieldset class="acessibilidade-campos">
+      <legend>Perfil de acessibilidade</legend>
+      <CamposPerfil {perfil} onalterar={(novo) => (perfil = novo)} />
+    </fieldset>
     <fieldset class="login-campos">
       <legend>Login da criança <span>({MODO_SERVIDOR ? 'obrigatório' : 'opcional'})</span></legend>
       <label>

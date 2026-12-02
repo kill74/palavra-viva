@@ -1,14 +1,21 @@
 # Correções ao relatório após a integração
 
-Este ficheiro regista, de forma revisável, as diferenças entre o relatório original
-(`relatorio/Relatorio_Palavra_Viva_Detalhado.docx`, versão 16/11/2026) e o estado atual
-do código. O `.docx` foi atualizado em simultâneo; aqui ficam as evidências.
+Este ficheiro regista, de forma revisável, as diferenças entre o relatório original do
+TP1 (`relatorio/Relatorio_Palavra_Viva_Detalhado.docx`) e o estado atual do código
+para o TP2. O relatório de grupo do TP2 substitui-o; aqui ficam as evidências das
+correções e dos números recalculados.
 
 ## 1. Bugs e funcionalidades corrigidas no código
 
 | Achado original | Correção | Evidência |
 | --- | --- | --- |
 | Editar a palavra num recurso de `silabas`/`ordem` mantinha a resposta antiga | `mudarPalavra()` atualiza `respostaCorreta` e as sílabas extra | `src/lib/components/CamposRecurso.svelte` |
+| Perfil de acessibilidade não existia por criança | Contraste, espaçamento, tamanho de botão, velocidade do áudio e movimento reduzido guardados na criança e aplicados ao `<html>` | `src/lib/data/tipos.ts`, `src/lib/components/CamposPerfil.svelte`, `src/routes/+layout.svelte`, `src/app.css` |
+| Arrastar sílabas era a única forma de as ordenar | Botões de mover/remover e operações por teclado com anúncio em `aria-live` | `src/routes/crianca/sessao/+page.svelte`, `src/lib/components/MesaSilabas.svelte` |
+| Número de tentativas era fixo e a revelação não contava como ajuda | `maxTentativas` por recurso, com 1–4 tentativas e ajuda contabilizada | `src/lib/data/tipos.ts`, `src/lib/components/CamposRecurso.svelte`, `src/routes/crianca/sessao/+page.svelte` |
+| Três instruções de atividade não tinham áudio | `rima`, `ditado` e `ordem` passaram a ter MP3 em pt-PT | `static/audio/instrucoes/`, `src/routes/crianca/sessao/+page.svelte` |
+| Origem dos protótipos do TP1 não era visível no produto | Campo `prototipoOrigem` e selo na pré-visualização | `src/lib/data/tipos.ts`, `src/lib/components/PreviaRecurso.svelte`, `docs/integracao-prototipos.md` |
+| Botão «Ouvir a instrução» falhava `label-content-name-mismatch` | Nome acessível passou a começar pelo texto visível | `src/routes/crianca/sessao/+page.svelte` |
 | `textoDasOpcoes()` chamava `tiposPalavra` antes da inicialização (erro em runtime) | Constantes e funções declaradas antes dos estados | `src/lib/components/CamposRecurso.svelte` |
 | Ditado ignorava o nº de opções pedido (sempre 4) | `slice(0, quantidade)` em `distratoresFonicos()` | `src/lib/utils/gerador.ts` |
 | Sílabas extra podiam gerar apenas 1 opção e falhar a validação | Mínimo de 2 sílabas extra | `src/lib/utils/gerador.ts` |
@@ -30,19 +37,19 @@ do código. O `.docx` foi atualizado em simultâneo; aqui ficam as evidências.
 
 | Afirmação original | Valor corrigido | Convenção |
 | --- | --- | --- |
-| 47 ficheiros de código e configuração | 56 | 43 em `src/` + 5 scripts executáveis + 2 workflows + 6 ficheiros de raiz; `axe.min.js` é vendor, não código |
-| 13 839 linhas de código | 14 772 | `src/`, scripts executáveis, workflows, `deno.json`, `package.json`, `tsconfig.json`, `vite.config.ts` e `README.md` |
-| 36/36 categorias Lighthouse "nos dois temas" | 64 combinações, 63 a 100 e 1 a 94 | 8 rotas × 4 categorias × 2 perfis; erro verificado por axe/testes; a exceção é o LCP mobile simulado da sessão |
+| 47 ficheiros de código e configuração | 133 | 115 em `src/` + 10 scripts executáveis + 2 workflows + 6 ficheiros de raiz; `axe.min.js` é vendor, não código |
+| 13 839 linhas de código | 24 693 | `src/`, scripts executáveis, workflows, `deno.json`, `package.json`, `tsconfig.json`, `vite.config.ts` e `README.md` |
+| 36/36 categorias Lighthouse "nos dois temas" | 32 pontuações, mínimo 96 e 30 valores a 100 | 4 rotas públicas × 4 categorias × 2 perfis; as áreas reservadas redirecionam sem sessão e o erro é verificado por axe/testes funcionais |
 | 29 ícones SVG | 28 | removeu-se o ícone «faisca» na fase de UI |
-| quatro tarefas em `deno.json` | cinco | `dev`, `sync`, `check`, `build`, `preview` |
+| quatro tarefas em `deno.json` | 15 | `dev`, `build`, `preview`, `sync`, `check`, `test`, `db:seed`, `conta:senha`, `dados:purgar`, `build:server`, `start`, `test:seguranca`, `verificar:demo`, `lexico:validar`, `audit` |
 
 ## 3. Evidências versionadas
 
-- `scripts/testes-funcionais.mjs` → `docs/verificacao/testes-funcionais.json` (10/10 casos).
-- `scripts/auditar-acessibilidade.mjs` → `docs/verificacao/axe-core.json` (18 combinações, 0 violações).
-- `scripts/auditar-desempenho.mjs` → `docs/verificacao/lighthouse.json` (64 pontuações).
+- `scripts/testes-funcionais.mjs` → `docs/verificacao/testes-funcionais.json` (17/17 casos).
+- `scripts/auditar-acessibilidade.mjs` → `docs/verificacao/axe-core.json` (22 combinações, 0 violações).
+- `scripts/auditar-desempenho.mjs` → `docs/verificacao/lighthouse.json` (32 pontuações).
   A página de erro foi excluída da matriz Lighthouse: um 404 correto é `noindex`, o que o
-  Lighthouse penaliza em SEO (63). Ela continua coberta por axe-core e testes funcionais.
+  Lighthouse penaliza em SEO. Ela continua coberta por axe-core e testes funcionais.
 
 Para reproduzir:
 

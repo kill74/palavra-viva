@@ -14,6 +14,8 @@
 
   import { MODO_SERVIDOR } from '#lib/ambiente';
   import { pararAudio } from '#lib/utils/audio';
+  import { definirVelocidadeAudio } from '#lib/utils/velocidade-audio';
+  import { normalizarPerfil } from '#lib/data/tipos';
   import { registarServiceWorker } from '#lib/utils/service-worker';
 
   let { children, data } = $props();
@@ -51,6 +53,34 @@
 
   const imersivo = $derived(page.route.id?.startsWith('/crianca/sessao') ?? false);
   const carregando = $derived(Boolean(navigating.to));
+
+  // O perfil de acessibilidade pertence à criança ativa. Fora da área da
+  // criança não há perfil aplicado: a professora mantém as preferências do
+  // sistema e o áudio na velocidade normal.
+  const perfilAtivo = $derived(
+    sessao.perfil === 'crianca' && sessao.criancaId
+      ? normalizarPerfil(dados.crianca(sessao.criancaId)?.perfil)
+      : normalizarPerfil(null)
+  );
+
+  $effect(() => {
+    if (typeof document === 'undefined') return;
+    const perfil = perfilAtivo;
+    const raiz = document.documentElement;
+    raiz.dataset.contraste = perfil.contraste;
+    raiz.dataset.espacamento = perfil.espacamento;
+    raiz.dataset.botao = perfil.tamanhoBotao;
+    raiz.dataset.movimento = perfil.reduzirMovimento ? 'reduzido' : 'padrao';
+    raiz.dataset.perfil =
+      perfil.contraste === 'alto' ||
+      perfil.espacamento === 'amplo' ||
+      perfil.tamanhoBotao === 'grande' ||
+      perfil.velocidadeAudio !== 1 ||
+      perfil.reduzirMovimento
+        ? 'adaptado'
+        : 'padrao';
+    definirVelocidadeAudio(perfil.velocidadeAudio);
+  });
 
   // Se a turma for reposta ou uma criança deixar de existir, a sessão não
   // pode ficar presa a um id órfão.
@@ -109,7 +139,11 @@
 
   onNavigate((navigation) => {
     if (typeof document === 'undefined' || !document.startViewTransition) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.dataset.movimento === 'reduzido'
+    )
+      return;
     return new Promise<void>((resolve) => {
       document.startViewTransition(async () => {
         resolve();

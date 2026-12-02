@@ -22,7 +22,7 @@
 ╰─────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-Protótipo funcional para o Trabalho Prático 1 de **Design de Sistemas Interativos**:
+Protótipo funcional para o Trabalho Prático 2 de **Design de Sistemas Interativos**:
 um sistema interativo com IA generativa para aprender a ler pelo **Método das 28 Palavras**.
 
 A aplicação separa dois percursos que se encontram numa revisão obrigatória:
@@ -507,7 +507,7 @@ deno task build  → site estático escrito em build/
 ### Testes funcionais
 
 Script: `scripts/testes-funcionais.mjs`. Executados com Playwright contra o build de
-pré-visualização; resultado em `docs/verificacao/testes-funcionais.json` (12/12):
+pré-visualização; resultado em `docs/verificacao/testes-funcionais.json` (17/17):
 
 - alternância e persistência do tema claro/escuro;
 - menu móvel, foco e fecho com `Escape`;
@@ -515,16 +515,19 @@ pré-visualização; resultado em `docs/verificacao/testes-funcionais.json` (12/
 - escolha de criança e entrada numa sessão;
 - resposta certa, resposta errada, nova tentativa, ajuda e conclusão;
 - gravação da sessão e atualização dos registos;
+- construção e ordenação de sílabas só com teclado, incluindo reordenar;
+- regra do áudio em reconhecimento: a palavra só toca depois da primeira tentativa;
+- perfil de acessibilidade persistido e aplicado ao documento da criança;
 - regresso ao perfil da professora;
 - aprovação e devolução de recursos na biblioteca;
 - criação, validação e aprovação de um recurso no estúdio;
 - exportação CSV;
 - página 404;
+- navegação offline pelo service worker;
 - ausência de erros na consola.
 
-Testes unitários: `deno task test` verifica a recomendação da próxima atividade, o
-resumo de sessões, as conquistas e a validação das cópias importadas (11 testes em
-`src/lib/utils/recomendacao.test.ts` e `src/lib/utils/backup.test.ts`).
+Testes unitários: `deno task test` cobre 52 testes de normalização, velocidade do áudio,
+recomendação, relatórios, cópias importadas, segurança, base de dados e proteção de dados.
 
 ### Acessibilidade
 
@@ -544,28 +547,28 @@ escuro início · entrar · método · professor · criar · biblioteca · sess�
 
 Lighthouse 13.6.0, Chromium do sistema, build de produção. Script:
 `scripts/auditar-desempenho.mjs`; resultado completo em `docs/verificacao/lighthouse.json`
-(64 pontuações: 8 rotas × 4 categorias × 2 perfis). A página de erro não entra nesta
-matriz porque um 404 deve ser `noindex` — o que o Lighthouse penaliza em SEO — e é
-verificada por axe-core e testes funcionais. Mobile usa a simulação padrão (Slow 4G,
-CPU 4×); desktop usa `--preset=desktop`.
+(32 pontuações: 4 rotas públicas × 4 categorias × 2 perfis). As áreas reservadas
+redirecionam sem sessão e por isso não entram nesta matriz; a página de erro também fica
+de fora porque um 404 deve ser `noindex` — o Lighthouse penaliza-o em SEO — e é verificada
+por axe-core e testes funcionais. Mobile usa a simulação padrão (Slow 4G, CPU 4×);
+desktop usa `--preset=desktop` e o Chrome corre com `--disable-gpu`.
 
 | Rota | Performance | Acessibilidade | Boas práticas | SEO | LCP | CLS |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `/` mobile | 100 | 100 | 100 | 100 | 1.5 s | 0.016 |
+| `/` mobile | 98 | 100 | 100 | 100 | 1.7 s | 0 |
+| `/` desktop | 100 | 100 | 100 | 100 | 0.4 s | 0 |
 | `/metodo` mobile | 100 | 100 | 100 | 100 | 1.5 s | 0 |
-| `/professor` mobile | 100 | 100 | 100 | 100 | 1.1 s | 0 |
-| `/professor/criar` mobile | 100 | 100 | 100 | 100 | 1.4 s | 0.001 |
-| `/professor/biblioteca` mobile | 100 | 100 | 100 | 100 | 1.4 s | 0 |
-| `/professor/sessoes` mobile | 100 | 100 | 100 | 100 | 1.2 s | 0 |
-| `/crianca` mobile | 100 | 100 | 100 | 100 | 1.1 s | 0 |
-| `/crianca/sessao?crianca=alice` mobile | 94 | 100 | 100 | 100 | 3.0 s | 0 |
-| `/` desktop | 100 | 100 | 100 | 100 | 0.4 s | 0.001 |
+| `/metodo` desktop | 100 | 100 | 100 | 100 | 0.4 s | 0 |
+| `/crianca` mobile | 100 | 100 | 100 | 100 | 1.5 s | 0 |
+| `/crianca` desktop | 96 | 100 | 100 | 100 | 0.4 s | 0.128 |
+| `/entrar` mobile | 100 | 100 | 100 | 100 | 1.2 s | 0 |
+| `/entrar` desktop | 100 | 100 | 100 | 100 | 0.5 s | 0 |
 
-Das 64 pontuações, **63 são 100**; a exceção é o desempenho mobile da sessão (94), com
-LCP simulado de 3,0 s sob Slow 4G. Acessibilidade, boas práticas e SEO são 100 em todas as
-rotas e perfis. Em desktop, o LCP fica entre 0,3 e 0,6 s e o TBT é 0 ms; sem a simulação Slow 4G, o LCP
-observado no browser é próximo de 1 s. O objetivo principal do trabalho é a qualidade da
-interação, não um orçamento de desempenho definido no enunciado.
+Das 32 pontuações, **30 são 100**. As exceções são o desempenho mobile da página inicial
+(98) e o desempenho desktop da área da criança (96), este último por CLS associado às
+fichas e ao mural. Acessibilidade, boas práticas e SEO são 100 em todas as rotas e perfis.
+O objetivo principal do trabalho é a qualidade da interação, não um orçamento de
+desempenho definido no enunciado.
 
 Para repetir:
 
@@ -573,7 +576,7 @@ Para repetir:
 deno task build
 deno task preview --port 4173
 cd /tmp/opencode
-CHROME_PATH=/usr/bin/chromium npx --yes lighthouse@13.0.1 \
+CHROME_PATH=/usr/bin/chromium npx --yes lighthouse@13.6.0 \
   http://127.0.0.1:4173/ \
   --quiet \
   --chrome-flags="--headless --no-sandbox --disable-gpu" \
@@ -587,6 +590,10 @@ o projeto.
 ---
 
 ## Requisito → ficheiro
+
+O mapa detalhado, com a verificação de cada requisito, está em
+[`docs/requisitos-tp2.md`](docs/requisitos-tp2.md). A tabela seguinte resume os
+ficheiros principais.
 
 | Requisito do enunciado | Onde está |
 | --- | --- |
@@ -615,6 +622,10 @@ o projeto.
 | Sequência das 28 palavras | `src/lib/data/palavras.ts`, `/metodo#sequencia` |
 | Dados fictícios | `src/lib/data/demo.ts`, avisos em `/`, `/professor` e `/crianca` |
 | Tema claro/escuro persistente | `src/lib/stores/tema.svelte.ts`, `src/app.html`, `src/app.css` |
+| Perfil de acessibilidade por criança | `src/lib/data/tipos.ts` (`PerfilAcessibilidade`), `src/lib/components/CamposPerfil.svelte`, `src/routes/professor/crianca/+page.svelte`, `src/routes/+layout.svelte`, `src/app.css` |
+| Tentativas configuráveis por recurso | `src/lib/data/tipos.ts` (`maxTentativasDe`), `src/lib/components/CamposRecurso.svelte`, `src/routes/crianca/sessao/+page.svelte`, `db/migrations/006_perfil_acessibilidade.sql` |
+| Origem dos protótipos do TP1 | `src/lib/data/tipos.ts` (`OrigemPrototipo`), `src/lib/components/PreviaRecurso.svelte`, `docs/integracao-prototipos.md` |
+| Mapa de critérios WCAG com evidência | `src/lib/data/acessibilidade.ts`, `/metodo#acessibilidade` |
 | View Transitions e movimento reduzido | `src/routes/+layout.svelte`, `src/app.css` |
 | SEO, Open Graph, favicon e manifest | `src/app.html`, `src/routes/+layout.svelte`, `static/favicon.svg`, `static/og.png`, `static/manifest.webmanifest` |
 | Página 404 e estados de erro | `src/routes/+error.svelte`, `src/error.html`, `build/404.html` |

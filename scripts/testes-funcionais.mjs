@@ -28,6 +28,15 @@ await contexto.addInitScript(() => {
       criancaId: null
     }));
   }
+  // Registar cada reprodução permite provar que o áudio da palavra só toca
+  // depois da primeira tentativa em «reconhecimento».
+  const tocados = [];
+  Object.defineProperty(window, '__audiosTocados', { value: tocados, writable: false });
+  const reproduzirOriginal = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    tocados.push(this.src);
+    return reproduzirOriginal.call(this);
+  };
 });
 const pagina = await contexto.newPage();
 pagina.on('console', (msg) => {
@@ -93,7 +102,7 @@ await caso('Escolha de criança e entrada na sessão', async () => {
 
 await caso('Resposta certa, errada, nova tentativa, ajuda e conclusão', async () => {
   await pagina.goto(`${BASE}/crianca/sessao/?crianca=alice&recurso=rec-alice-menina`);
-  await pagina.getByRole('button', { name: 'Quero uma dica' }).click();
+  await pagina.getByRole('button', { name: /Pedir ajuda/ }).click();
   await pagina.getByRole('button', { name: 'uva', exact: true }).click();
   await pagina.getByRole('button', { name: /Tentar outra vez/ }).click();
   await pagina.getByRole('button', { name: 'menina', exact: true }).click();
@@ -113,6 +122,46 @@ await caso('Sessão gravada e visível nos registos', async () => {
   }
 });
 
+async function concluirSilabasPorTeclado(recurso) {
+  await pagina.goto(`${BASE}/crianca/sessao/?crianca=alice&recurso=${recurso}`);
+  // Escolha e reordenação feitas apenas com foco e Enter.
+  for (const silaba of ['pa', 'sa', 'to']) {
+    const botao = pagina.getByRole('button', { name: `Sílaba ${silaba}`, exact: true });
+    await botao.focus();
+    await pagina.keyboard.press('Enter');
+  }
+  const mover = pagina.getByRole('button', { name: 'Mover sa para a esquerda' });
+  await mover.focus();
+  await pagina.keyboard.press('Enter');
+  const verificar = pagina.getByRole('button', { name: /Verificar/ });
+  await verificar.focus();
+  await pagina.keyboard.press('Enter');
+  await pagina.getByRole('button', { name: /Continuar|Ver o fim/ }).waitFor();
+}
+
+await caso('Construir sílabas só com teclado, incluindo reordenar', async () => {
+  await concluirSilabasPorTeclado('rec-alice-sapato');
+});
+
+await caso('Ordenar sílabas só com teclado, incluindo reordenar', async () => {
+  await concluirSilabasPorTeclado('rec-alice-ordem');
+});
+
+await caso('Reconhecimento: áudio da palavra só depois da 1.ª tentativa', async () => {
+  await pagina.goto(`${BASE}/crianca/sessao/?crianca=alice&recurso=rec-alice-menina`);
+  const antes = await pagina.evaluate(
+    () => window.__audiosTocados.filter((src) => src.includes('/audio/palavras/')).length
+  );
+  if (antes !== 0) throw new Error(`O áudio da palavra tocou antes da tentativa: ${antes}`);
+  await pagina.getByRole('button', { name: 'menina', exact: true }).click();
+  await pagina.getByRole('button', { name: 'Ouvir a palavra' }).click();
+  await pagina.waitForTimeout(400);
+  const depois = await pagina.evaluate(
+    () => window.__audiosTocados.filter((src) => src.includes('/audio/palavras/')).length
+  );
+  if (depois === 0) throw new Error('O áudio da palavra não ficou disponível depois da resposta');
+});
+
 await caso('Voltar ao perfil da professora', async () => {
   await pagina.evaluate(() => {
     localStorage.setItem('palavra-viva:sessao:v1', JSON.stringify({
@@ -121,6 +170,53 @@ await caso('Voltar ao perfil da professora', async () => {
       criancaId: null
     }));
   });
+});
+
+await caso('Perfil de acessibilidade persiste e aplica-se à criança', async () => {
+  await pagina.goto(`${BASE}/professor/crianca/?crianca=alice`);
+  await pagina.getByLabel('Tamanho dos botões').selectOption('grande');
+  await pagina.getByRole('button', { name: 'Guardar adaptações' }).click();
+  await pagina.getByText('Adaptações guardadas.').waitFor();
+  await pagina.reload();
+  if ((await pagina.getByLabel('Tamanho dos botões').inputValue()) !== 'grande') {
+    throw new Error('O perfil não persistiu depois de recarregar');
+  }
+
+  await pagina.goto(`${BASE}/entrar/`);
+  await pagina.getByRole('button', { name: /Sou criança/ }).click();
+  await pagina.getByRole('button', { name: /Alice/ }).click();
+  await pagina.waitForURL(/\/crianca\/$/);
+  await pagina.goto(`${BASE}/crianca/sessao/?crianca=alice&recurso=rec-alice-sapato`);
+  await pagina.waitForSelector('html[data-perfil]');
+  const atributos = await pagina.evaluate(() => ({
+    botao: document.documentElement.dataset.botao,
+    perfil: document.documentElement.dataset.perfil
+  }));
+  if (atributos.botao !== 'grande' || atributos.perfil !== 'adaptado') {
+    throw new Error(`O perfil não chegou ao documento: ${JSON.stringify(atributos)}`);
+  }
+
+  // Repõe o perfil e a sessão para os casos seguintes.
+  await pagina.evaluate(() => {
+    const dados = JSON.parse(localStorage.getItem('palavra-viva:dados:v1'));
+    const alice = dados.criancas.find((c) => c.id === 'alice');
+    if (alice) {
+      alice.perfil = {
+        contraste: 'padrao',
+        espacamento: 'padrao',
+        tamanhoBotao: 'padrao',
+        velocidadeAudio: 1,
+        reduzirMovimento: false
+      };
+    }
+    localStorage.setItem('palavra-viva:dados:v1', JSON.stringify(dados));
+    localStorage.setItem('palavra-viva:sessao:v1', JSON.stringify({
+      versao: 1,
+      perfil: 'professor',
+      criancaId: null
+    }));
+  });
+  await pagina.reload();
 });
 
 await caso('Biblioteca: aprovar e devolver um rascunho', async () => {

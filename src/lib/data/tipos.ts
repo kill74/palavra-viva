@@ -12,6 +12,77 @@ export type TipoAtividade =
 
 export type EstadoRecurso = 'rascunho' | 'aprovado';
 
+export type OrigemPrototipo = 'palavra-viva' | 'letrinhas' | 'outro';
+
+export type PerfilAcessibilidade = {
+  contraste: 'padrao' | 'alto';
+  espacamento: 'padrao' | 'amplo';
+  tamanhoBotao: 'padrao' | 'grande';
+  /** Multiplicador de velocidade do áudio (1 = velocidade normal). */
+  velocidadeAudio: number;
+  reduzirMovimento: boolean;
+};
+
+export const PERFIL_NEUTRO: Readonly<PerfilAcessibilidade> = {
+  contraste: 'padrao',
+  espacamento: 'padrao',
+  tamanhoBotao: 'padrao',
+  velocidadeAudio: 1,
+  reduzirMovimento: false
+};
+
+/** Normaliza perfis antigos, importados ou parcialmente preenchidos. */
+export function normalizarPerfil(
+  perfil?: Partial<PerfilAcessibilidade> | null
+): PerfilAcessibilidade {
+  const velocidade = Number(perfil?.velocidadeAudio);
+  return {
+    contraste: perfil?.contraste === 'alto' ? 'alto' : 'padrao',
+    espacamento: perfil?.espacamento === 'amplo' ? 'amplo' : 'padrao',
+    tamanhoBotao: perfil?.tamanhoBotao === 'grande' ? 'grande' : 'padrao',
+    velocidadeAudio:
+      Number.isFinite(velocidade) && velocidade >= 0.75 && velocidade <= 1.5
+        ? Math.round(velocidade * 100) / 100
+        : 1,
+    reduzirMovimento: perfil?.reduzirMovimento === true
+  };
+}
+
+/** Garante que uma criança carregada de dados antigos tem sempre um perfil. */
+export function normalizarCrianca(crianca: Crianca): Crianca {
+  return { ...crianca, perfil: normalizarPerfil(crianca.perfil) };
+}
+
+export const MAX_TENTATIVAS_PADRAO = 2;
+
+/** Limita o número de tentativas a 1–4 e aplica o valor por omissão. */
+export function maxTentativasDe(recurso: Pick<Recurso, 'maxTentativas'>): number {
+  const valor = recurso.maxTentativas;
+  return typeof valor === 'number' && Number.isInteger(valor) && valor >= 1 && valor <= 4
+    ? valor
+    : MAX_TENTATIVAS_PADRAO;
+}
+
+/** Origem por omissão: os recursos nascem do protótipo Palavra Viva. */
+export function prototipoDe(recurso: Pick<Recurso, 'prototipoOrigem'>): OrigemPrototipo {
+  return recurso.prototipoOrigem ?? 'palavra-viva';
+}
+
+/** Garante que um recurso tem sempre os parâmetros do TP2 preenchidos. */
+export function normalizarRecurso(recurso: Recurso): Recurso {
+  return {
+    ...recurso,
+    maxTentativas: maxTentativasDe(recurso),
+    prototipoOrigem: prototipoDe(recurso)
+  };
+}
+
+export const NOMES_ORIGEM: Record<OrigemPrototipo, string> = {
+  'palavra-viva': 'Palavra Viva',
+  letrinhas: 'Letrinhas',
+  outro: 'Outro protótipo'
+};
+
 export type Apoios = {
   imagem: boolean;
   audio: boolean;
@@ -47,6 +118,10 @@ export type Recurso = {
   apoios: Apoios;
   estado: EstadoRecurso;
   origem: 'ia-previa' | 'manual';
+  /** Máximo de tentativas antes de revelar a resposta (1–4). */
+  maxTentativas?: number;
+  /** Protótipo do TP1 que inspirou este recurso. */
+  prototipoOrigem?: OrigemPrototipo;
   prompt: string;
   modelo: string;
   criadoEm: string;
@@ -64,6 +139,8 @@ export type Crianca = {
   palavrasTrabalhadas: string[];
   cor: 'coral' | 'cobalto' | 'verde' | 'sol';
   nota: string;
+  /** Adaptações de acessibilidade desta criança. */
+  perfil?: PerfilAcessibilidade;
 };
 
 export type Resposta = {
