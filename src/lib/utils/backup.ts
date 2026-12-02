@@ -56,6 +56,9 @@ export function validarCopia(texto: string): { dados?: Copia; erros: string[] } 
     if (!Array.isArray(c?.palavrasTrabalhadas) || !c.palavrasTrabalhadas.every(textoCurto)) {
       erros.push(`A criança ${c?.nome ?? '?'} tem palavras trabalhadas inválidas.`);
     }
+    if (!perfilValido(c?.perfil)) {
+      erros.push(`A criança ${c?.nome ?? '?'} tem um perfil de acessibilidade inválido.`);
+    }
   }
 
   const idsRecursos = new Set<string>();
@@ -77,6 +80,18 @@ export function validarCopia(texto: string): { dados?: Copia; erros: string[] } 
     }
     if (!Array.isArray(r?.opcoes) || !r.opcoes.every(textoCurto) || r.opcoes.length > 6) {
       erros.push(`O recurso ${r?.id ?? '?'} tem opções inválidas.`);
+    }
+    if (
+      r?.maxTentativas !== undefined &&
+      (!Number.isInteger(r.maxTentativas) || r.maxTentativas < 1 || r.maxTentativas > 4)
+    ) {
+      erros.push(`O recurso ${r?.id ?? '?'} tem um número de tentativas inválido.`);
+    }
+    if (
+      r?.prototipoOrigem !== undefined &&
+      !['palavra-viva', 'letrinhas', 'outro'].includes(r.prototipoOrigem as string)
+    ) {
+      erros.push(`O recurso ${r?.id ?? '?'} tem uma origem de protótipo inválida.`);
     }
     if (!Array.isArray(r?.validacao) || r.validacao.length !== 6 ||
       !r.validacao.every((v) => objeto(v) && typeof v.ok === 'boolean' && textoCurto(v.detalhe))) {
@@ -128,6 +143,25 @@ function lista(v: unknown, nome: string, erros: string[]): unknown[] {
 
 function textoCurto(v: unknown): v is string {
   return typeof v === 'string' && v.trim().length > 0;
+}
+
+/**
+ * Aceita cópias antigas sem perfil (o campo é opcional) e confirma a forma
+ * quando ele existe, para não deixar passar valores fora do domínio.
+ */
+function perfilValido(perfil: unknown): boolean {
+  if (perfil === undefined) return true;
+  if (!objeto(perfil)) return false;
+  if (perfil.contraste !== 'padrao' && perfil.contraste !== 'alto') return false;
+  if (perfil.espacamento !== 'padrao' && perfil.espacamento !== 'amplo') return false;
+  if (perfil.tamanhoBotao !== 'padrao' && perfil.tamanhoBotao !== 'grande') return false;
+  if (typeof perfil.reduzirMovimento !== 'boolean') return false;
+  return (
+    typeof perfil.velocidadeAudio === 'number' &&
+    Number.isFinite(perfil.velocidadeAudio) &&
+    perfil.velocidadeAudio >= 0.75 &&
+    perfil.velocidadeAudio <= 1.5
+  );
 }
 
 /** Serializa o estado atual para download. */

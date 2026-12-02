@@ -76,7 +76,7 @@ for (const rota of rotas) {
         'lighthouse@13.6.0',
         `${BASE}${rota}`,
         '--quiet',
-        '--chrome-flags=--headless --no-sandbox',
+        '--chrome-flags=--headless --no-sandbox --disable-gpu',
         '--only-categories=performance,accessibility,best-practices,seo',
         '--output=json',
         `--output-path=${destino}`

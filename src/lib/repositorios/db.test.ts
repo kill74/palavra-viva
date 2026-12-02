@@ -14,7 +14,14 @@ const IDS = {
 function estadoComRecurso(criancaId: string): EstadoDados {
   const crianca: Crianca = {
     id: criancaId, nome: criancaId, idade: 6, fase: 1,
-    cor: 'coral', nota: '', palavrasTrabalhadas: []
+    cor: 'coral', nota: '', palavrasTrabalhadas: [],
+    perfil: {
+      contraste: 'alto',
+      espacamento: 'amplo',
+      tamanhoBotao: 'grande',
+      velocidadeAudio: 1.2,
+      reduzirMovimento: true
+    }
   };
   return {
     versao: 1,
@@ -25,7 +32,8 @@ function estadoComRecurso(criancaId: string): EstadoDados {
       opcoes: [], apoios: { imagem: true, audio: true, silabas: false },
       estado: 'aprovado', origem: 'manual', prompt: '', modelo: '',
       criadoEm: '2026-01-01T00:00:00.000Z', feedbackCerto: 'Bem!',
-      feedbackErrado: 'Tenta.', validacao: []
+      feedbackErrado: 'Tenta.', validacao: [],
+      maxTentativas: 3, prototipoOrigem: 'letrinhas'
     }],
     sessoes: [],
     escritas: []
@@ -55,6 +63,12 @@ Deno.test('RepositorioDb: edições guardam versões anteriores no histórico', 
     await repositorio.guardar(estado, ctx);
     assertEquals(db.prepare('SELECT COUNT(*) AS n FROM historico_recursos WHERE recurso_id = ?')
       .get('rec-c-hist'), { n: 0 });
+
+    // O perfil e os parâmetros do TP2 fazem a viagem de ida e volta pela BD.
+    const guardado = await repositorio.carregar(ctx);
+    assertEquals(guardado.criancas[0].perfil, estado.criancas[0].perfil);
+    assertEquals(guardado.recursos[0].maxTentativas, 3);
+    assertEquals(guardado.recursos[0].prototipoOrigem, 'letrinhas');
 
     const editado = structuredClone(estado);
     editado.recursos[0].frase = 'A uva está na mesa.';

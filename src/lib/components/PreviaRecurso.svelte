@@ -1,8 +1,14 @@
 <!-- Pré-visualização exata de um recurso, para a professora ver o que a criança vai encontrar. -->
 <script lang="ts">
   import { obterPalavra } from '#lib/data/palavras';
-  import type { Recurso } from '#lib/data/tipos';
-  import { NOMES_FASE, NOMES_TIPO } from '#lib/data/tipos';
+  import {
+    NOMES_FASE,
+    NOMES_ORIGEM,
+    NOMES_TIPO,
+    maxTentativasDe,
+    prototipoDe,
+    type Recurso
+  } from '#lib/data/tipos';
   import BotaoAudio from './BotaoAudio.svelte';
   import FichaPalavra from './FichaPalavra.svelte';
   import Icone from './Icone.svelte';
@@ -17,11 +23,17 @@
 <section class="previa ficha" aria-label="Pré-visualização do recurso">
   <div class="ficha__topo">
     <span>Como a criança vai ver</span>
-    <span class="etiqueta etiqueta--neutra">{NOMES_TIPO[recurso.tipo]}</span>
+    <div class="selos">
+      <span class="etiqueta etiqueta--neutra">Origem: {NOMES_ORIGEM[prototipoDe(recurso)]}</span>
+      <span class="etiqueta etiqueta--neutra">{NOMES_TIPO[recurso.tipo]}</span>
+    </div>
   </div>
 
   <div class="corpo">
-    <p class="contexto">{NOMES_FASE[recurso.fase]} · {recurso.palavra}</p>
+    <p class="contexto">
+      {NOMES_FASE[recurso.fase]} · {recurso.palavra} ·
+      {maxTentativasDe(recurso)} {maxTentativasDe(recurso) === 1 ? 'tentativa' : 'tentativas'}
+    </p>
 
     {#if recurso.tipo === 'cartao'}
       <FichaPalavra palavra={palavra} mostrarFrase comAudio />
@@ -134,6 +146,13 @@
     flex-direction: column;
     gap: 0.65rem;
     padding: 0.9rem;
+  }
+
+  .selos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.3rem;
   }
 
   .contexto {

@@ -1,8 +1,8 @@
 {
-  "data": "2026-11-29T18:55:12.952Z",
+  "data": "2026-12-02T11:04:56.650Z",
   "base": "http://127.0.0.1:4173",
-  "total": 12,
-  "passou": 12,
+  "total": 17,
+  "passou": 17,
   "falhou": 0,
   "casos": [
     {
@@ -30,7 +30,23 @@
       "resultado": "passou"
     },
     {
+      "caso": "Construir sílabas só com teclado, incluindo reordenar",
+      "resultado": "passou"
+    },
+    {
+      "caso": "Ordenar sílabas só com teclado, incluindo reordenar",
+      "resultado": "passou"
+    },
+    {
+      "caso": "Reconhecimento: áudio da palavra só depois da 1.ª tentativa",
+      "resultado": "passou"
+    },
+    {
       "caso": "Voltar ao perfil da professora",
+      "resultado": "passou"
+    },
+    {
+      "caso": "Perfil de acessibilidade persiste e aplica-se à criança",
       "resultado": "passou"
     },
     {
@@ -47,6 +63,10 @@
     },
     {
       "caso": "Página 404",
+      "resultado": "passou"
+    },
+    {
+      "caso": "Service worker permite navegação offline",
       "resultado": "passou"
     },
     {

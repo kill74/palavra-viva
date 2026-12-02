@@ -6,6 +6,8 @@
  * que seria confusa para uma criança em plena atividade.
  */
 
+import { velocidadeAudio } from './velocidade-audio';
+
 let atual: HTMLAudioElement | null = null;
 
 /** Interrompe o áudio atual e repõe o cursor no início. */
@@ -28,6 +30,7 @@ export async function tocarAudio(src: string): Promise<boolean> {
   pararAudio();
   const audio = new Audio(src);
   audio.preload = 'auto';
+  audio.playbackRate = velocidadeAudio();
   atual = audio;
   // Quando termina naturalmente, libertamos a referência. A comparação
   // protege contra uma reprodução mais recente ter entretanto começado.

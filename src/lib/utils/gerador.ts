@@ -1,6 +1,14 @@
 import { PALAVRAS, obterPalavra } from '#lib/data/palavras';
 import { MODELO_IA, construirPrompt } from '#lib/data/prompts';
-import type { Apoios, Crianca, Fase, Recurso, TipoAtividade } from '#lib/data/tipos';
+import {
+  MAX_TENTATIVAS_PADRAO,
+  type Apoios,
+  type Crianca,
+  type Fase,
+  type OrigemPrototipo,
+  type Recurso,
+  type TipoAtividade
+} from '#lib/data/tipos';
 import { comValidacao } from './validacao';
 import { proximidade, rimasDe } from './similaridade';
 
@@ -13,6 +21,8 @@ export type PedidoCriacao = {
   tipo: TipoAtividade;
   numeroOpcoes: number;
   apoios: Apoios;
+  maxTentativas?: number;
+  prototipoOrigem?: OrigemPrototipo;
 };
 
 function hash(texto: string): number {
@@ -168,6 +178,8 @@ export function criarRecurso(pedido: PedidoCriacao): Recurso {
     apoios: { ...pedido.apoios },
     estado: 'rascunho',
     origem: 'ia-previa',
+    maxTentativas: pedido.maxTentativas ?? MAX_TENTATIVAS_PADRAO,
+    prototipoOrigem: pedido.prototipoOrigem ?? 'palavra-viva',
     prompt,
     modelo: MODELO_IA,
     criadoEm: agora,

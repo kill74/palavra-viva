@@ -63,7 +63,13 @@ for (const tema of ['claro', 'escuro']) {
         id: v.id,
         impacto: v.impact,
         descricao: v.help,
-        nos: v.nodes.length
+        nos: v.nodes.length,
+        // Guardar o alvo e o HTML torna a evidência acionável sem repetir a auditoria.
+        nosDetalhe: v.nodes.map((n) => ({
+          alvo: n.target,
+          html: n.html,
+          resumo: n.failureSummary
+        }))
       }))
     });
     await contexto.close();

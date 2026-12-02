@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { PALAVRAS_NUCLEARES, obterPalavra } from '#lib/data/palavras';
   import { FASES, NOMES_FASE } from '#lib/data/tipos';
+  import { CRITERIOS_WCAG } from '#lib/data/acessibilidade';
   import { RECURSOS_DEMO } from '#lib/data/demo';
   import {
     DECISOES,
@@ -30,6 +31,7 @@
     { id: 'ia', texto: 'IA e validação' },
     { id: 'escrita', texto: 'Escrita à mão' },
     { id: 'desenho', texto: 'Decisões de design' },
+    { id: 'acessibilidade', texto: 'Acessibilidade WCAG' },
     { id: 'testes', texto: 'Testes' },
     { id: 'limites', texto: 'Limites' },
     { id: 'referencias', texto: 'Referências' }
@@ -83,7 +85,7 @@
       {/each}
     </ol>
     <p class="indice__nota">
-      Relatório individual do Trabalho Prático 1 · Design de Sistemas Interativos · 2026
+      Relatório de grupo do Trabalho Prático 2 · Design de Sistemas Interativos · 2026
     </p>
   </nav>
 
@@ -330,14 +332,52 @@
         <li><Icone nome="check" tamanho={17} /> <span>Alvos de toque com pelo menos 44 px, foco visível e navegação completa por teclado.</span></li>
         <li><Icone nome="check" tamanho={17} /> <span>Modo claro e escuro com persistência e respeito pela preferência do sistema.</span></li>
         <li><Icone nome="check" tamanho={17} /> <span>Áudio repetível em todas as atividades, com botão de texto e rótulo acessível.</span></li>
-        <li><Icone nome="check" tamanho={17} /> <span>Movimento reduzido: as animações decorativas desligam com <code>prefers-reduced-motion</code>; as transições usam apenas transformação e opacidade.</span></li>
+        <li><Icone nome="check" tamanho={17} /> <span>Perfil de acessibilidade por criança: contraste, espaçamento, tamanho dos botões, velocidade do áudio e movimento reduzido acompanham quem está a usar.</span></li>
+        <li><Icone nome="check" tamanho={17} /> <span>Movimento reduzido: as animações decorativas desligam com <code>prefers-reduced-motion</code> ou com a preferência explícita do perfil; as transições usam apenas transformação e opacidade.</span></li>
         <li><Icone nome="check" tamanho={17} /> <span>HTML semântico, um <code>h1</code> por página, tabelas com cabeçalhos e estados vazios explicados.</span></li>
-        <li><Icone nome="check" tamanho={17} /> <span>SVG próprios, sem terceiros em tempo de execução; dados fictícios guardados apenas em <code>localStorage</code>.</span></li>
+        <li><Icone nome="check" tamanho={17} /> <span>SVG próprios, sem terceiros em tempo de execução; os dados fictícios vivem no navegador e, no modo servidor, numa base SQLite local.</span></li>
       </ul>
     </section>
 
-    <section id="testes" class="bloco">
+    <section id="acessibilidade" class="bloco">
       <p class="bloco__numero">07</p>
+      <h2>Acessibilidade: critérios e evidência</h2>
+      <p>
+        A versão 2.0 acrescenta um perfil por criança e uma alternativa ao arrastar. A tabela liga
+        cada critério ao lugar concreto onde pode ser verificado, em vez de declarar conformidade
+        sem prova.
+      </p>
+      <div class="tabela-envolvente">
+        <table class="tabela">
+          <caption>Critérios WCAG aplicados, componente afetado e evidência.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Critério</th>
+              <th scope="col">Nível</th>
+              <th scope="col">Onde</th>
+              <th scope="col">Evidência</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each CRITERIOS_WCAG as criterio (criterio.id)}
+              <tr>
+                <th scope="row">{criterio.id} {criterio.nome}</th>
+                <td>{criterio.nivel} · {criterio.norma}</td>
+                <td>{criterio.onde}</td>
+                <td>{criterio.evidencia}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="nota">
+        O critério 2.5.7 pertence à WCAG 2.2; é aplicado por ser o requisito atual para
+        alternativas ao arrastar. Os restantes critérios são da WCAG 2.1.
+      </p>
+    </section>
+
+    <section id="testes" class="bloco">
+      <p class="bloco__numero">08</p>
       <h2>Evidências dos testes funcionais</h2>
       <p>
         Os testes abaixo foram feitos no protótipo com a turma fictícia. Não são um estudo com
@@ -367,7 +407,7 @@
     </section>
 
     <section id="limites" class="bloco">
-      <p class="bloco__numero">08</p>
+      <p class="bloco__numero">09</p>
       <h2>Limites e discussão crítica</h2>
       <p>
         O protótipo demonstra o percurso, mas não substitui a professora nem prova aprendizagem a
@@ -391,7 +431,7 @@
     </section>
 
     <section id="referencias" class="bloco">
-      <p class="bloco__numero">09</p>
+      <p class="bloco__numero">10</p>
       <h2>Conclusão e referências</h2>
       <p>
         O Palavra Viva mostra como a IA generativa pode apoiar a preparação de recursos sem retirar

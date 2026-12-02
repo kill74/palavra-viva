@@ -38,9 +38,9 @@ export const LIMITES = [
       'As ilustrações e as frases são revistas, o que reduz o risco de erros, mas limita a variedade. Uma API em tempo real exigiria validação adicional.'
   },
   {
-    titulo: 'Os dados ficam neste navegador',
+    titulo: 'Os dados não são um registo escolar oficial',
     texto:
-      'Não há contas nem servidor. A turma é fictícia e os registos servem para demonstrar o percurso, não para uso escolar real.'
+      'A demonstração guarda a turma fictícia no navegador; a versão com servidor usa uma base SQLite local e contas com palavra-passe. Em qualquer dos modos, não devem introduzir-se dados reais de crianças.'
   },
   {
     titulo: 'A decisão de avançar não é automática',
@@ -82,6 +82,36 @@ export const REFERENCIAS = [
     id: '[2]',
     texto:
       'L. A. L. Duarte, «Ensino da leitura a alunos com dificuldades de aprendizagem através do Método das 28 Palavras», dissertação de mestrado em Educação Especial, Escola Superior de Educação, Instituto Politécnico de Coimbra, 2018. [Online]. Disponível em: https://hdl.handle.net/10400.26/21900'
+  },
+  {
+    id: '[3]',
+    texto:
+      'W3C, «Web Content Accessibility Guidelines (WCAG) 2.1», W3C Recommendation, 2018. [Online]. Disponível em: https://www.w3.org/TR/WCAG21/'
+  },
+  {
+    id: '[4]',
+    texto:
+      'W3C, «Web Content Accessibility Guidelines (WCAG) 2.2», W3C Recommendation, 2023. [Online]. Disponível em: https://www.w3.org/TR/WCAG22/'
+  },
+  {
+    id: '[5]',
+    texto:
+      'R. E. Mayer, Multimedia Learning, 2.ª ed. Cambridge, Reino Unido: Cambridge University Press, 2009.'
+  },
+  {
+    id: '[6]',
+    texto:
+      'J. Sweller, «Cognitive load during problem solving: Effects on learning», Cognitive Science, vol. 12, n.º 2, pp. 257–285, 1988.'
+  },
+  {
+    id: '[7]',
+    texto:
+      'D. Wood, J. S. Bruner e G. Ross, «The role of tutoring in problem solving», Journal of Child Psychology and Psychiatry, vol. 17, n.º 2, pp. 89–100, 1976.'
+  },
+  {
+    id: '[8]',
+    texto:
+      'CAST, «Universal Design for Learning Guidelines version 2.2», 2018. [Online]. Disponível em: https://udlguidelines.cast.org/'
   }
 ];
 

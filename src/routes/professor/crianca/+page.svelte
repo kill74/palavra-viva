@@ -3,13 +3,21 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import EstadoVazio from '#lib/components/EstadoVazio.svelte';
+  import CamposPerfil from '#lib/components/CamposPerfil.svelte';
   import Icone from '#lib/components/Icone.svelte';
   import Ilustracao from '#lib/components/Ilustracao.svelte';
   import LinhaFases from '#lib/components/LinhaFases.svelte';
   import PreviaRecurso from '#lib/components/PreviaRecurso.svelte';
   import SeloEstado from '#lib/components/SeloEstado.svelte';
   import { obterPalavra } from '#lib/data/palavras';
-  import { FASES, NOMES_FASE, NOMES_TIPO, type Fase } from '#lib/data/tipos';
+  import {
+    FASES,
+    NOMES_FASE,
+    NOMES_TIPO,
+    normalizarPerfil,
+    type Fase,
+    type PerfilAcessibilidade
+  } from '#lib/data/tipos';
   import { dados } from '#lib/stores/dados.svelte';
   import { parametroUrl } from '#lib/utils/consulta';
   import { dataCurta, dataLonga, percentagem, plural } from '#lib/utils/formato';
@@ -19,6 +27,8 @@
   let busca = $state('');
   let filtroFase = $state<'todas' | Fase>('todas');
   let previaId = $state<string | null>(null);
+  let perfil = $state<PerfilAcessibilidade>(normalizarPerfil(null));
+  let perfilGuardado = $state(false);
 
   onMount(() => {
     const pedido = parametroUrl('crianca');
@@ -47,11 +57,24 @@
     crianca ? proximoRecurso(crianca, dados.recursos, dados.sessoes) : undefined
   );
 
+  // A ficha acompanha a criança escolhida: os campos mostram sempre o perfil
+  // guardado e nunca o de uma criança anterior.
+  $effect(() => {
+    perfil = normalizarPerfil(crianca?.perfil);
+  });
+
   function trocar(id: string) {
     criancaId = id;
+    perfilGuardado = false;
     void goto(`${resolve('/professor/crianca')}?crianca=${encodeURIComponent(id)}`, {
       replaceState: true
     });
+  }
+
+  function guardarPerfil() {
+    if (!crianca) return;
+    dados.atualizarCrianca({ ...crianca, perfil: normalizarPerfil(perfil) });
+    perfilGuardado = true;
   }
 </script>
 
@@ -213,6 +236,28 @@
       </div>
       <div class="fases">
         <LinhaFases faseAtual={crianca.fase} />
+      </div>
+    </section>
+
+    <section class="bloco" aria-labelledby="acessibilidade-titulo">
+      <div class="bloco__cabeca">
+        <h2 id="acessibilidade-titulo">Adaptações desta criança</h2>
+        <p>Aplicam-se apenas na área desta criança e não alteram as dos colegas.</p>
+      </div>
+      <CamposPerfil
+        perfil={perfil}
+        onalterar={(novo) => {
+          perfil = novo;
+          perfilGuardado = false;
+        }}
+      />
+      <div class="linha acessibilidade-guardar">
+        <button type="button" class="botao botao--primario" onclick={guardarPerfil}>
+          <Icone nome="check" tamanho={18} /> Guardar adaptações
+        </button>
+        {#if perfilGuardado}
+          <span class="acessibilidade-estado" role="status">Adaptações guardadas.</span>
+        {/if}
       </div>
     </section>
 
@@ -562,6 +607,16 @@
   .fases {
     padding: 0.4rem 0 0;
     overflow-x: auto;
+  }
+
+  .acessibilidade-guardar {
+    margin-top: 1rem;
+  }
+
+  .acessibilidade-estado {
+    color: var(--sucesso);
+    font-size: var(--texto-s);
+    font-weight: 700;
   }
 
   .colunas {

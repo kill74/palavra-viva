@@ -167,7 +167,7 @@
       <div class="resumo">
         <span class="resumo__rotulo">Autonomia</span>
         <strong class="resumo__valor">{percentAutonoma}%</strong>
-        <span class="resumo__nota">acertos à primeira tentativa, sem ajuda</span>
+        <span class="resumo__nota">leituras autónomas, sem ajudas</span>
       </div>
       <div class="resumo">
         <span class="resumo__rotulo">Ajudas</span>
