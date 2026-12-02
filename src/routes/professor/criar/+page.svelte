@@ -52,12 +52,14 @@
   const valido = $derived(proposta ? recursoValido(comValidacao(proposta)) : false);
   const falhas = $derived(validacao.filter((item) => !item.ok).length);
 
-  // A sequência do método é respeitada como aviso à professora, não como bloqueio:
-  // ela decide quando uma palavra fora de ordem é pedagogicamente adequada.
+  // A sequência é mostrada no formulário e também é uma condição de aprovação.
   const trabalhadas = $derived([
     ...new Set(dados.recursos.filter((r) => r.criancaId === criancaId).map((r) => r.palavraId))
   ]);
   const naSequencia = $derived(palavraSegueSequencia(palavraId, trabalhadas));
+  const propostaNaSequencia = $derived(
+    proposta ? palavraSegueSequencia(proposta.palavraId, trabalhadas) : false
+  );
 
   // Algumas palavras não têm rimas nem parónimos no léxico atual: não devem
   // gerar propostas que falhariam as verificações automáticas.
@@ -115,6 +117,10 @@
     if (!proposta) return;
     if (aprovar && !valido) {
       erro = 'Há pontos por corrigir. A aprovação fica bloqueada até estarem resolvidos.';
+      return;
+    }
+    if (aprovar && !propostaNaSequencia) {
+      erro = 'A palavra não segue a sequência do método para esta criança.';
       return;
     }
     const atualizado = comValidacao({
@@ -224,7 +230,7 @@
           {#if !naSequencia}
             <p class="aviso aviso--info">
               <Icone nome="livro" tamanho={16} />
-              <span>Esta palavra ainda não segue a sequência das palavras já trabalhadas por {crianca?.nome ?? 'esta criança'}. A decisão é tua: podes avançar se fizer sentido.</span>
+              <span>Esta palavra ainda não segue a sequência das palavras já trabalhadas por {crianca?.nome ?? 'esta criança'}. É necessário escolher a próxima palavra da sequência.</span>
             </p>
           {/if}
         </div>
@@ -352,7 +358,13 @@
             {#if !valido}
               <p class="aviso aviso--erro">
                 <Icone nome="alerta" tamanho={18} />
-                <span>Corrige os campos assinalados. O botão de aprovação só fica ativo quando as seis verificações passam.</span>
+                <span>Corrige os campos assinalados e confirma a sequência. A aprovação só fica ativa quando todas as verificações passam.</span>
+              </p>
+            {/if}
+            {#if valido && !propostaNaSequencia}
+              <p class="aviso aviso--erro">
+                <Icone nome="livro" tamanho={18} />
+                <span>Esta palavra está fora da sequência do método para esta criança.</span>
               </p>
             {/if}
           </div>
@@ -375,7 +387,7 @@
           <button type="button" class="botao botao--secundario" onclick={() => guardar(false)}>
             <Icone nome="lapis" tamanho={18} /> Guardar rascunho
           </button>
-          <button type="button" class="botao botao--primario" onclick={() => guardar(true)} disabled={!valido}>
+          <button type="button" class="botao botao--primario" onclick={() => guardar(true)} disabled={!valido || !propostaNaSequencia}>
             <Icone nome="check-circulo" tamanho={18} /> Aprovar e disponibilizar
           </button>
         </div>
