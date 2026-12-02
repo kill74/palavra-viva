@@ -13,7 +13,7 @@
   import ListaValidacao from '#lib/components/ListaValidacao.svelte';
   import PreviaRecurso from '#lib/components/PreviaRecurso.svelte';
   import SeloEstado from '#lib/components/SeloEstado.svelte';
-  import { obterPalavra } from '#lib/data/palavras';
+  import { obterPalavra, palavraSegueSequencia } from '#lib/data/palavras';
   import { MODO_SERVIDOR } from '#lib/ambiente';
 
   let busca = $state('');
@@ -67,6 +67,16 @@
   const selecionado = $derived(edicao);
   const validacao = $derived(selecionado ? validarRecurso(selecionado) : []);
   const valido = $derived(validacao.length > 0 && validacao.every((i) => i.ok));
+  const naSequencia = $derived(
+    selecionado
+      ? palavraSegueSequencia(
+          selecionado.palavraId,
+          dados.recursos
+            .filter((r) => r.criancaId === selecionado.criancaId && r.id !== selecionado.id)
+            .map((r) => r.palavraId)
+        )
+      : false
+  );
   const original = $derived(selecionadoId ? dados.recurso(selecionadoId) : undefined);
   const alterado = $derived(
     Boolean(selecionado && original && JSON.stringify(selecionado) !== JSON.stringify(original))
@@ -121,6 +131,10 @@
     });
     if (!recursoValido(candidata)) {
       erro = 'Ainda há verificações em falta. Corrige os campos antes de aprovar.';
+      return;
+    }
+    if (!naSequencia) {
+      erro = 'A palavra não segue a sequência do método para esta criança.';
       return;
     }
     // Guarda primeiro as edições e depois usa a guarda central da store.
@@ -354,7 +368,7 @@
             <ListaValidacao itens={validacao} titulo="Verificações automáticas" />
 
             <div class="detalhe__acoes">
-              <button type="button" class="botao botao--primario botao--pequeno" onclick={aprovar} disabled={!valido}>
+              <button type="button" class="botao botao--primario botao--pequeno" onclick={aprovar} disabled={!valido || !naSequencia}>
                 <Icone nome="check-circulo" tamanho={16} /> {selecionado.estado === 'aprovado' ? 'Confirmar aprovação' : 'Aprovar'}
               </button>
               {#if selecionado.estado === 'aprovado'}
@@ -390,6 +404,12 @@
               <p class="aviso aviso--sol">
                 <Icone nome="alerta" tamanho={18} />
                 <span>Há verificações em falta. A aprovação fica bloqueada até todas passarem.</span>
+              </p>
+            {/if}
+            {#if valido && !naSequencia}
+              <p class="aviso aviso--erro">
+                <Icone nome="livro" tamanho={18} />
+                <span>Esta palavra está fora da sequência do método para esta criança.</span>
               </p>
             {/if}
 

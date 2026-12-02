@@ -8,7 +8,8 @@ export type TipoAtividade =
   | 'frase'
   | 'rima'
   | 'ditado'
-  | 'ordem';
+  | 'ordem'
+  | 'memoria';
 
 export type EstadoRecurso = 'rascunho' | 'aprovado';
 
@@ -226,7 +227,8 @@ export const NOMES_TIPO: Record<TipoAtividade, string> = {
   frase: 'Ler uma frase',
   rima: 'Encontrar a rima',
   ditado: 'Ditado com áudio',
-  ordem: 'Ordenar as sílabas'
+  ordem: 'Ordenar as sílabas',
+  memoria: 'Memória das palavras'
 };
 
 export const DESCRICAO_TIPO: Record<TipoAtividade, string> = {
@@ -237,7 +239,8 @@ export const DESCRICAO_TIPO: Record<TipoAtividade, string> = {
   frase: 'Ler uma frase curta e escolher a imagem que combina.',
   rima: 'Ouvir a palavra e escolher outra que termina da mesma forma.',
   ditado: 'Ouvir a palavra e escolher a forma escrita correta.',
-  ordem: 'Ouvir a palavra e colocar as sílabas pela ordem certa.'
+  ordem: 'Ouvir a palavra e colocar as sílabas pela ordem certa.',
+  memoria: 'Encontrar os pares entre imagens e palavras.'
 };
 
 /** Agrupa os formatos no estúdio de criação. */

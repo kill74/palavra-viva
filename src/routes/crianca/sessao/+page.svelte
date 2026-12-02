@@ -38,7 +38,8 @@
     ordem: 'ordem.mp3',
     frase: 'frase.mp3',
     rima: 'rima.mp3',
-    ditado: 'ditado.mp3'
+    ditado: 'ditado.mp3',
+    memoria: 'associacao.mp3'
   };
 
   let criancaId = $state('');

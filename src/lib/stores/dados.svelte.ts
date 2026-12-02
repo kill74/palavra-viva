@@ -5,6 +5,7 @@ import { ConflitoGravacao } from '#lib/repositorios/servidor';
 import type { EstadoDados, Repositorio } from '#lib/repositorios/tipo';
 import { percentagem } from '#lib/utils/formato';
 import { comValidacao, recursoValido } from '#lib/utils/validacao';
+import { palavraSegueSequencia } from '#lib/data/palavras';
 
 class Dados {
   criancas = $state<Crianca[]>(structuredClone(TURMA));
@@ -124,6 +125,18 @@ class Dados {
     return this.recursos.filter((r) => r.estado === 'rascunho');
   }
 
+  /** A aprovação não pode introduzir uma palavra nuclear fora da sequência. */
+  segueSequencia(recurso: Recurso): boolean {
+    const trabalhadas = [
+      ...new Set(
+        this.recursos
+          .filter((r) => r.criancaId === recurso.criancaId && r.id !== recurso.id)
+          .map((r) => r.palavraId)
+      )
+    ];
+    return palavraSegueSequencia(recurso.palavraId, trabalhadas);
+  }
+
   sessoesDaCrianca(criancaId: string): Sessao[] {
     return this.sessoes
       .filter((s) => s.criancaId === criancaId)
@@ -158,6 +171,7 @@ class Dados {
     const revalidado = comValidacao(atual);
     // A store é a guarda final: nenhum recurso com verificações em falta pode ser aprovado.
     if (!recursoValido(revalidado)) return undefined;
+    if (!this.segueSequencia(revalidado)) return undefined;
     const atualizado = comValidacao({
       ...revalidado,
       estado: 'aprovado',
