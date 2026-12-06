@@ -1,8 +1,8 @@
 {
-  "data": "2026-12-06T18:07:29.683Z",
+  "data": "2026-12-06T18:08:46.019Z",
   "ferramenta": "axe-core 4.14.1",
   "norma": "WCAG 2 A/AA + 2.1 A/AA",
-  "combinacoes": 22,
+  "combinacoes": 24,
   "totalViolacoes": 0,
   "resultados": [
     {
@@ -61,6 +61,12 @@
     },
     {
       "rota": "crianca/sessao",
+      "tema": "claro",
+      "violacoes": 0,
+      "detalhes": []
+    },
+    {
+      "rota": "crianca/aventura",
       "tema": "claro",
       "violacoes": 0,
       "detalhes": []
@@ -127,6 +133,12 @@
     },
     {
       "rota": "crianca/sessao",
+      "tema": "escuro",
+      "violacoes": 0,
+      "detalhes": []
+    },
+    {
+      "rota": "crianca/aventura",
       "tema": "escuro",
       "violacoes": 0,
       "detalhes": []

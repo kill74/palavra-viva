@@ -26,6 +26,7 @@ const rotas = [
   { nome: 'professor/crianca', caminho: '/professor/crianca/?crianca=alice' },
   { nome: 'crianca', caminho: '/crianca/' },
   { nome: 'crianca/sessao', caminho: '/crianca/sessao/?crianca=alice' },
+  { nome: 'crianca/aventura', caminho: '/crianca/aventura/?crianca=alice' },
   { nome: 'erro', caminho: '/rota-inexistente/' }
 ];
 

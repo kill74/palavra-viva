@@ -1,8 +1,8 @@
 {
-  "data": "2026-12-06T18:07:18.522Z",
+  "data": "2026-12-06T18:08:32.708Z",
   "base": "http://127.0.0.1:4173",
-  "total": 18,
-  "passou": 18,
+  "total": 19,
+  "passou": 19,
   "falhou": 0,
   "casos": [
     {
@@ -19,6 +19,10 @@
     },
     {
       "caso": "Escolha de criança e entrada na sessão",
+      "resultado": "passou"
+    },
+    {
+      "caso": "Aventura das sílabas: constrói a primeira palavra",
       "resultado": "passou"
     },
     {

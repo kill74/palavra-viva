@@ -100,6 +100,22 @@ await caso('Escolha de criança e entrada na sessão', async () => {
   if ((await pagina.locator('h1').count()) !== 1) throw new Error('A sessão não tem um h1');
 });
 
+await caso('Aventura das sílabas: constrói a primeira palavra', async () => {
+  await pagina.goto(`${BASE}/crianca/aventura/?crianca=alice`);
+  await pagina.getByRole('heading', { name: 'Ouve e constrói!' }).waitFor();
+  const imagem = await pagina.locator('.cartao__imagem img').getAttribute('src');
+  if (!imagem?.endsWith('/palavras/menina.svg')) throw new Error(`Etapa inicial inesperada: ${imagem}`);
+  for (const silaba of ['me', 'ni', 'na']) {
+    const indice = await pagina.locator('.fichas button').evaluateAll((botoes, texto) =>
+      botoes.findIndex((botao) => !botao.disabled && botao.textContent.trim() === texto), silaba
+    );
+    if (indice < 0) throw new Error(`A sílaba «${silaba}» não estava disponível`);
+    await pagina.locator('.fichas button').nth(indice).click();
+  }
+  await pagina.getByRole('button', { name: /Construir palavra/ }).click();
+  await pagina.getByRole('status').getByText(/Muito bem/).waitFor();
+});
+
 await caso('Resposta certa, errada, nova tentativa, ajuda e conclusão', async () => {
   await pagina.goto(`${BASE}/crianca/sessao/?crianca=alice&recurso=rec-alice-menina`);
   await pagina.getByRole('button', { name: /Pedir ajuda/ }).click();
