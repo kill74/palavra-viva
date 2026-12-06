@@ -9,6 +9,7 @@ A versão narrativa, com as decisões pedagógicas, está em `/metodo` e no rela
 | Requisito | Implementação | Verificação |
 | --- | --- | --- |
 | Percurso distinto para professora e criança | `src/routes/professor/`, `src/routes/crianca/`, `src/lib/components/Cabecalho.svelte` | Testes funcionais: entrada, escolha de criança, sessão e regresso ao perfil |
+| Jogo didático extra de construção silábica | `src/routes/crianca/aventura/+page.svelte`, `src/lib/utils/aventura.ts` | Usa até cinco palavras com recursos aprovados na sequência do método; suporta teclado, áudio repetível, pista contabilizada e regista tentativas/ajudas |
 | Oito tipos de atividade | `src/lib/data/tipos.ts`, `src/lib/utils/gerador.ts`, `src/routes/crianca/sessao/+page.svelte` | `NOMES_TIPO`; casos de reconhecimento, sílabas, ordem, rima, ditado e frase |
 | Instrução curta e áudio repetível nos oito tipos | `AUDIO_INSTRUCAO` em `src/routes/crianca/sessao/+page.svelte`, `static/audio/instrucoes/` | `deno task lexico:validar`; botão «Ouvir a instrução» em todas as atividades |
 | Sequência das 28 palavras | `src/lib/data/palavras.ts`, `src/lib/data/metodo.ts`, `/metodo#sequencia` | `scripts/lexico-validar.ts`; `palavraSegueSequencia` em `validacao.ts` |

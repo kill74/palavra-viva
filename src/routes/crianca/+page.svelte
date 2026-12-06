@@ -213,6 +213,11 @@
 
       <div class="cantinho">
         <Conquistas {sessoes} criancaId={selecionada.id} />
+        {#if atividades.length > 0}
+          <a class="botao botao--secundario botao--grande" href={resolve('/crianca/aventura') + '?crianca=' + selecionada.id}>
+            <Icone nome="silabas" tamanho={20} /> Aventura das sílabas
+          </a>
+        {/if}
         {#if atividades.length >= 2}
           <a class="botao botao--secundario botao--grande" href={resolve('/crianca/memoria') + '?crianca=' + selecionada.id}>
             <Icone nome="cartao" tamanho={20} /> Jogar memória das palavras
