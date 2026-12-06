@@ -11,7 +11,7 @@
     REFERENCIAS,
     VALIDACAO_PASSOS
   } from '#lib/data/metodo';
-  import { EXEMPLO_IA, MODELO_IA, PROMPT_VALIDACAO, TESTES } from '#lib/data/prompts';
+  import { EXEMPLO_IA, PROMPT_VALIDACAO, TESTES } from '#lib/data/prompts';
   import { dados } from '#lib/stores/dados.svelte';
   import BotaoAudio from '#lib/components/BotaoAudio.svelte';
   import Icone from '#lib/components/Icone.svelte';
@@ -196,17 +196,18 @@
       <p class="bloco__numero">04</p>
       <h2>A IA propõe, a professora decide</h2>
       <p>
-        O pedido é pequeno e explícito: criança, palavra, fase, tipo de atividade, número de opções
-        e apoios. A proposta é composta a partir do léxico revisto, com opções próximas na forma e
-        uma frase curta. O prompt e os critérios de verificação ficam registados.
+        No modo servidor, a professora pode introduzir uma chave Gemini para gerar opções e
+        feedback adequados à palavra, fase e atividade. O pedido é enviado através do servidor e
+        a resposta é validada pelo léxico local antes de poder ser aprovada. Sem chave, mantém-se
+        a geração local.
       </p>
 
       <div class="aviso aviso--info">
         <Icone nome="escudo" tamanho={22} />
         <p>
-          <strong>Geração prévia, sem API em tempo de execução.</strong> {MODELO_IA} O enunciado
-          permite explicitamente esta abordagem. Assim, o protótipo é estático, rápido e não envia
-          dados de crianças para terceiros.
+          <strong>Chave temporária e revisão humana.</strong> A chave só é usada no pedido e não é
+          guardada. O nome e a idade da criança são removidos do prompt; a palavra, a fase e as
+          opções seguem para o Google Gemini. A proposta nunca é aprovada automaticamente.
         </p>
       </div>
 
@@ -335,7 +336,7 @@
         <li><Icone nome="check" tamanho={17} /> <span>Perfil de acessibilidade por criança: contraste, espaçamento, tamanho dos botões, velocidade do áudio e movimento reduzido acompanham quem está a usar.</span></li>
         <li><Icone nome="check" tamanho={17} /> <span>Movimento reduzido: as animações decorativas desligam com <code>prefers-reduced-motion</code> ou com a preferência explícita do perfil; as transições usam apenas transformação e opacidade.</span></li>
         <li><Icone nome="check" tamanho={17} /> <span>HTML semântico, um <code>h1</code> por página, tabelas com cabeçalhos e estados vazios explicados.</span></li>
-        <li><Icone nome="check" tamanho={17} /> <span>SVG próprios, sem terceiros em tempo de execução; os dados fictícios vivem no navegador e, no modo servidor, numa base SQLite local.</span></li>
+        <li><Icone nome="check" tamanho={17} /> <span>SVG próprios e dados da turma guardados localmente; só há contacto com o Gemini quando a professora inicia explicitamente uma geração no modo servidor.</span></li>
       </ul>
     </section>
 

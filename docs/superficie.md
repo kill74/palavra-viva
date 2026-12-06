@@ -42,6 +42,7 @@ pedido), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
 | `/api/recursos/[id]/historico` | GET | `id` no path | `contextoDaProfessora` + `idsPermitidos` | até 30 versões do recurso, `no-store` |
 | `/api/2fa` | GET | — | sessão de professora | estado do 2FA (sem segredo), `no-store` |
 | `/api/2fa` | POST | `acao=gerar|ativar|desativar`, `secret`, `codigo`, `password` | sessão de professora + password atual + limite por conta | gera/ativa/desativa TOTP |
+| `/api/ia/gerar` | POST | chave Gemini, prompt, tipo e opções candidatas (≤ 32 KB) | sessão de professora + 5 pedidos por conta/15 min | encaminha ao Gemini via `x-goog-api-key`; chave não persistida; resposta `no-store` |
 | `/perfil/`, `/professor/`, `/professor/crianca/`, `/crianca/`, `/crianca/sessao/` | GET | — | guarda por papel em `hooks.server.ts` | páginas |
 
 ## 3. Cookies
@@ -72,7 +73,7 @@ Tabelas (migrações em `db/migrations/`): `utilizadores`, `turmas`, `criancas`,
 
 - `request.formData()`: `/api/entrar`, `/api/recuperar`.
 - `request.json()`: `/api/estado` (via `validarCopia`), `/api/copia`,
-  `/api/criancas`, `/api/2fa`.
+  `/api/criancas`, `/api/2fa`, `/api/ia/gerar`.
 - `url.searchParams`: `tipo`, `destino`, `token` (redefinir).
 - `params.id`: histórico de recursos.
 - `getClientAddress()`: chaves de rate limit (verificar confiança em headers

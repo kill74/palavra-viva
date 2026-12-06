@@ -100,6 +100,22 @@ await caso('Escolha de criança e entrada na sessão', async () => {
   if ((await pagina.locator('h1').count()) !== 1) throw new Error('A sessão não tem um h1');
 });
 
+await caso('Aventura das sílabas: constrói a primeira palavra', async () => {
+  await pagina.goto(`${BASE}/crianca/aventura/?crianca=alice`);
+  await pagina.getByRole('heading', { name: 'Ouve e constrói!' }).waitFor();
+  const imagem = await pagina.locator('.cartao__imagem img').getAttribute('src');
+  if (!imagem?.endsWith('/palavras/menina.svg')) throw new Error(`Etapa inicial inesperada: ${imagem}`);
+  for (const silaba of ['me', 'ni', 'na']) {
+    const indice = await pagina.locator('.fichas button').evaluateAll((botoes, texto) =>
+      botoes.findIndex((botao) => !botao.disabled && botao.textContent.trim() === texto), silaba
+    );
+    if (indice < 0) throw new Error(`A sílaba «${silaba}» não estava disponível`);
+    await pagina.locator('.fichas button').nth(indice).click();
+  }
+  await pagina.getByRole('button', { name: /Construir palavra/ }).click();
+  await pagina.getByRole('status').getByText(/Muito bem/).waitFor();
+});
+
 await caso('Resposta certa, errada, nova tentativa, ajuda e conclusão', async () => {
   await pagina.goto(`${BASE}/crianca/sessao/?crianca=alice&recurso=rec-alice-menina`);
   await pagina.getByRole('button', { name: /Pedir ajuda/ }).click();
@@ -219,19 +235,46 @@ await caso('Perfil de acessibilidade persiste e aplica-se à criança', async ()
   await pagina.reload();
 });
 
-await caso('Biblioteca: aprovar e devolver um rascunho', async () => {
+await caso('Estúdio: bloqueia distratores que não pertencem ao léxico', async () => {
+  await pagina.goto(`${BASE}/professor/criar/`);
+  await pagina.getByLabel('Palavra', { exact: true }).selectOption('menina');
+  await pagina.getByLabel('Tipo de atividade').selectOption('reconhecimento');
+  await pagina.getByRole('button', { name: /Gerar proposta/ }).click();
+  await pagina.locator('#campo-opcoes').fill('menina, xyz');
+  if (!(await pagina.getByRole('button', { name: /Aprovar e disponibilizar/ }).isDisabled())) {
+    throw new Error('Uma opção de reconhecimento desconhecida ficou aprovável');
+  }
+
+  await pagina.goto(`${BASE}/professor/criar/`);
+  await pagina.getByLabel('Palavra', { exact: true }).selectOption('menina');
+  await pagina.getByLabel('Tipo de atividade').selectOption('silabas');
+  await pagina.getByRole('button', { name: /Gerar proposta/ }).click();
+  await pagina.locator('#campo-opcoes').fill('xyz, abc');
+  if (!(await pagina.getByRole('button', { name: /Aprovar e disponibilizar/ }).isDisabled())) {
+    throw new Error('Sílabas extra desconhecidas ficaram aprováveis');
+  }
+});
+
+await caso('Biblioteca: bloqueia palavra fora de sequência e devolve recurso', async () => {
   await pagina.goto(`${BASE}/professor/biblioteca/?recurso=rec-alice-galinha`);
-  await pagina.getByRole('button', { name: /Aprovar/ }).first().click();
+  const aprovarForaDeSequencia = pagina.getByRole('button', { name: /Aprovar/ }).first();
+  if (!(await aprovarForaDeSequencia.isDisabled())) {
+    throw new Error('Uma palavra fora da sequência ficou disponível para aprovação');
+  }
+
+  await pagina.goto(`${BASE}/professor/biblioteca/?recurso=rec-alice-menina`);
+  await pagina.getByRole('button', { name: /Confirmar aprovação/ }).click();
   await pagina.getByRole('button', { name: /Devolver a rascunho/ }).click();
   const estado = await pagina.evaluate(() => {
     const bruto = localStorage.getItem('palavra-viva:dados:v1');
-    return bruto ? JSON.parse(bruto).recursos.find((r) => r.id === 'rec-alice-galinha')?.estado : null;
+    return bruto ? JSON.parse(bruto).recursos.find((r) => r.id === 'rec-alice-menina')?.estado : null;
   });
   if (estado !== 'rascunho') throw new Error(`Estado final inesperado: ${estado}`);
 });
 
 await caso('Estúdio: gerar, validar e aprovar um recurso', async () => {
   await pagina.goto(`${BASE}/professor/criar/`);
+  await pagina.getByLabel('Palavra', { exact: true }).selectOption('menino');
   await pagina.getByRole('button', { name: /Gerar proposta/ }).click();
   await pagina.getByRole('button', { name: /Aprovar e disponibilizar/ }).click();
   const mensagem = await pagina.getByText(/Recurso aprovado/).count();

@@ -143,6 +143,11 @@ Sem `SMTP_HOST` e `SMTP_DE`, a recuperação continua a funcionar mas não envia
 com `PALAVRA_VIVA_DEV=1` o token aparece no console. As mensagens são enviadas
 apenas para contas existentes e falhas de SMTP nunca são reveladas ao cliente.
 
+No estúdio, a professora pode opcionalmente usar uma chave Gemini própria. A chave é enviada
+ao endpoint autenticado apenas durante a geração, não é persistida, e o pedido ao fornecedor
+omite nome e idade da criança. O modelo, as opções e o feedback ficam registados no recurso
+para revisão; a chave não. A versão estática não inclui esta chamada.
+
 As passwords são guardadas com Argon2id (19 MiB, 3 passagens — mínimo OWASP com uma
 passagem extra), as sessões são opacas em
 SQLite e o cookie é `HttpOnly` com expiração de 7 dias. A leitura e a escrita de dados
@@ -419,9 +424,17 @@ num ecrã mobile.
 
 ### IA generativa e validação
 
-O protótipo usa **geração prévia**, como o enunciado permite: não há chamadas a APIs em
-tempo de execução. O pedido da professora produz um prompt completo (guardado no recurso)
-e uma proposta composta a partir do léxico validado. A decisão final é humana.
+Sem chave, a proposta é composta localmente a partir do léxico validado. Na versão com
+servidor, a professora pode introduzir uma chave Gemini no estúdio; o servidor envia o pedido
+ao modelo `gemini-4-neon` e devolve opções e feedback estruturados. A chave só existe durante
+o pedido, não é guardada no browser, na base de dados nem nos registos do recurso. A rota exige
+uma sessão de professora e limita as gerações a cinco por 15 minutos.
+
+O nome e a idade da criança são retirados antes do envio. A palavra, a fase, o tipo e o catálogo
+de opções seguem para o Google; por isso, usa apenas uma chave tua e considera a política de
+privacidade da escola. A demonstração estática do GitHub Pages não pode chamar o Gemini: usa a
+proposta local. As propostas Gemini continuam em rascunho e passam pelas mesmas verificações
+locais e aprovação humana.
 
 A escolha de distratores usa **similaridade fónica** (`src/lib/utils/similaridade.ts`):
 parónimos com a mesma sílaba inicial ou final são preferidos a opções aleatórias, o que torna
@@ -480,7 +493,8 @@ rascunho e não aparece à criança.
 
 ### Desempenho
 
-- Página estática, sem servidor nem pedidos de API em tempo de execução.
+- A demonstração estática não faz pedidos de API em tempo de execução; a integração Gemini só
+  existe na build com servidor e após ação explícita da professora.
 - Fontes auto-alojadas e pré-carregadas; ilustrações SVG; áudio só é pedido quando usado.
 - Sem bibliotecas de UI, sem ícones remotos e sem fontes do Google.
 - Animações limitadas a `transform` e `opacity`.
@@ -597,7 +611,7 @@ ficheiros principais.
 
 | Requisito do enunciado | Onde está |
 | --- | --- |
-| IA generativa para criar recursos | `src/lib/utils/gerador.ts`, `src/lib/data/prompts.ts`, `src/routes/professor/criar/+page.svelte` |
+| Geração local ou Gemini com chave temporária | `src/lib/utils/gerador.ts`, `src/lib/ia/gemini.ts`, `src/routes/api/ia/gerar/+server.ts`, `src/routes/professor/criar/+page.svelte` |
 | Input: palavra, fase, tipo e número de opções | `src/routes/professor/criar/+page.svelte`, `src/lib/components/CamposRecurso.svelte`, `src/lib/data/tipos.ts` |
 | Revisão, correção e aprovação antes da criança | `src/routes/professor/biblioteca/+page.svelte`, `src/lib/utils/validacao.ts`, `src/lib/components/ListaValidacao.svelte` |
 | Pelo menos dois tipos de recurso | `src/routes/crianca/sessao/+page.svelte` (cartão, reconhecimento, associação, sílabas, frase, rima, ditado e ordem), `src/lib/data/tipos.ts` |
@@ -706,9 +720,9 @@ static/
 
 ## Limitações e melhorias possíveis
 
-- **Geração prévia.** Não há chamadas a APIs de IA em tempo de execução e o catálogo é
-  finito. Uma versão com API exigiria validação humana, limites de custo, moderação e
-  registo de proveniência.
+- **Geração externa opcional.** A geração Gemini requer chave própria, ligação à Internet e
+  disponibilidade/quota do fornecedor. O catálogo de imagens e áudio continua finito; a
+  professora tem de rever sempre as propostas antes de as aprovar.
 - **Sem reconhecimento de leitura oral.** A correção é por regras em respostas fechadas.
   A oralidade continua a ser observada pela professora.
 - **A demonstração estática não protege nada.** O código `1234` e o `localStorage` servem

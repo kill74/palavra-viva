@@ -1,8 +1,8 @@
 {
-  "data": "2026-12-02T11:04:56.650Z",
+  "data": "2026-12-06T18:00:50.193Z",
   "base": "http://127.0.0.1:4173",
-  "total": 17,
-  "passou": 17,
+  "total": 19,
+  "passou": 19,
   "falhou": 0,
   "casos": [
     {
@@ -19,6 +19,10 @@
     },
     {
       "caso": "Escolha de criança e entrada na sessão",
+      "resultado": "passou"
+    },
+    {
+      "caso": "Aventura das sílabas: constrói a primeira palavra",
       "resultado": "passou"
     },
     {
@@ -50,7 +54,11 @@
       "resultado": "passou"
     },
     {
-      "caso": "Biblioteca: aprovar e devolver um rascunho",
+      "caso": "Estúdio: bloqueia distratores que não pertencem ao léxico",
+      "resultado": "passou"
+    },
+    {
+      "caso": "Biblioteca: bloqueia palavra fora de sequência e devolve recurso",
       "resultado": "passou"
     },
     {
