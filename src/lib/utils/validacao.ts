@@ -15,6 +15,10 @@ import {
 } from '#lib/data/tipos';
 import { mesmoTexto, proximidade, rimam } from './similaridade';
 
+const SILABAS_LEXICAIS = new Set(
+  PALAVRAS.flatMap((p) => p.silabas).map((silaba) => silaba.toLocaleLowerCase('pt-PT'))
+);
+
 /** Confirma que não há opções vazias nem repetidas, ignorando maiúsculas. */
 function unicas(valores: string[]): boolean {
   const vistos = new Set<string>();
@@ -47,6 +51,9 @@ function opcoesValidas(r: Recurso): { ok: boolean; detalhe: string } {
 
   if (r.tipo === 'silabas' || r.tipo === 'ordem') {
     const partes = new Set(r.silabas.map((s) => s.toLocaleLowerCase('pt-PT')));
+    if (!r.opcoes.every((opcao) => SILABAS_LEXICAIS.has(opcao.toLocaleLowerCase('pt-PT')))) {
+      return { ok: false, detalhe: 'Há uma sílaba extra que não consta do léxico validado.' };
+    }
     const repetida = r.opcoes.some((o) => partes.has(o.toLocaleLowerCase('pt-PT')));
     return repetida
       ? { ok: false, detalhe: 'As sílabas extra repetem uma sílaba da palavra.' }
@@ -56,6 +63,10 @@ function opcoesValidas(r: Recurso): { ok: boolean; detalhe: string } {
   if (r.tipo === 'reconhecimento' || r.tipo === 'ditado') {
     const inclui = r.opcoes.some((o) => mesmoTexto(o, r.palavra));
     if (!inclui) return { ok: false, detalhe: 'A palavra certa não está entre as opções.' };
+
+    if (r.tipo === 'reconhecimento' && !r.opcoes.every((opcao) => Boolean(porTexto(opcao)))) {
+      return { ok: false, detalhe: 'Há uma opção que não consta do léxico validado.' };
+    }
 
     if (r.tipo === 'ditado') {
       const todasConhecidas = r.opcoes.every((o) => Boolean(porTexto(o)));

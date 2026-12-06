@@ -10,7 +10,7 @@
  */
 import { sha256 } from '@noble/hashes/sha2.js';
 
-export type TipoLimite = 'login' | 'login-ip' | 'registo' | 'recuperacao' | '2fa';
+export type TipoLimite = 'login' | 'login-ip' | 'registo' | 'recuperacao' | '2fa' | 'ia';
 
 export type ResultadoLimite = {
   permitido: boolean;

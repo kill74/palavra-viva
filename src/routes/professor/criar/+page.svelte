@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { MODO_SERVIDOR } from '#lib/ambiente';
   import {
     PALAVRAS,
     PALAVRAS_NUCLEARES,
@@ -17,6 +18,7 @@
     type Recurso,
     type TipoAtividade
   } from '#lib/data/tipos';
+  import type { ConteudoGemini } from '#lib/ia/gemini';
   import { dados } from '#lib/stores/dados.svelte';
   import {
     apoiosSugeridos,
@@ -45,6 +47,8 @@
   let mensagem = $state('');
   let erro = $state('');
   let copiado = $state(false);
+  let chaveGemini = $state('');
+  let gerando = $state(false);
 
   const crianca = $derived(dados.crianca(criancaId) ?? dados.criancas[0]);
   const palavra = $derived(obterPalavra(palavraId));
@@ -91,8 +95,52 @@
     }
   }
 
-  function gerar(evento: SubmitEvent) {
+  function anonimizarPrompt(prompt: string): string {
+    return prompt.replace(
+      /CRIANÇA\n[\s\S]*?\n\nPEDIDO/,
+      'PERFIL DE APRENDIZAGEM\nDados pessoais omitidos.\n\nPEDIDO'
+    );
+  }
+
+  function validarRespostaGemini(valor: unknown): valor is ConteudoGemini {
+    if (typeof valor !== 'object' || valor === null) return false;
+    const conteudo = valor as Record<string, unknown>;
+    return (
+      Array.isArray(conteudo.opcoes) &&
+      conteudo.opcoes.length <= 4 &&
+      conteudo.opcoes.every((opcao) =>
+        typeof opcao === 'string' && opcao.trim().length > 0 && opcao.length <= 80
+      ) &&
+      typeof conteudo.respostaCorreta === 'string' &&
+      conteudo.respostaCorreta.trim().length > 0 &&
+      conteudo.respostaCorreta.length <= 80 &&
+      typeof conteudo.frase === 'string' &&
+      conteudo.frase.trim().length > 0 &&
+      conteudo.frase.length <= 240 &&
+      typeof conteudo.feedbackCerto === 'string' &&
+      conteudo.feedbackCerto.trim().length > 0 &&
+      conteudo.feedbackCerto.length <= 240 &&
+      typeof conteudo.feedbackErrado === 'string' &&
+      conteudo.feedbackErrado.trim().length > 0 &&
+      conteudo.feedbackErrado.length <= 240 &&
+      typeof conteudo.modelo === 'string'
+    );
+  }
+
+  function opcoesCandidatas(atividade: TipoAtividade): string[] {
+    if (atividade === 'cartao') return [];
+    if (atividade === 'associacao' || atividade === 'frase') {
+      return PALAVRAS.map((p) => p.id);
+    }
+    if (atividade === 'silabas' || atividade === 'ordem') {
+      return [...new Set(PALAVRAS.flatMap((p) => p.silabas))];
+    }
+    return PALAVRAS.map((p) => p.palavra);
+  }
+
+  async function gerar(evento: SubmitEvent) {
     evento.preventDefault();
+    if (gerando) return;
     erro = '';
     mensagem = '';
     copiado = false;
@@ -101,7 +149,7 @@
       return;
     }
     const quantidade = tipo === 'cartao' ? 0 : numeroOpcoes;
-    proposta = criarRecurso({
+    const base = criarRecurso({
       crianca,
       palavraId,
       fase,
@@ -110,7 +158,65 @@
       apoios: { ...apoios }
     });
     guardado = false;
-    mensagem = 'Proposta preparada. Revê os campos e as verificações antes de aprovar.';
+    const chave = chaveGemini.trim();
+    if (!chave) {
+      proposta = base;
+      mensagem = 'Proposta local preparada. Revê os campos e as verificações antes de aprovar.';
+      return;
+    }
+    if (!MODO_SERVIDOR) {
+      erro = 'A ligação ao Gemini requer a versão com servidor. A chave não foi enviada.';
+      return;
+    }
+
+    gerando = true;
+    proposta = null;
+    const prompt = anonimizarPrompt(base.prompt);
+    try {
+      const resposta = await fetch(resolve('/api/ia/gerar'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chave,
+          prompt,
+          tipo,
+          numeroOpcoes: quantidade,
+          opcoesDisponiveis: opcoesCandidatas(tipo)
+        })
+      });
+      const dadosResposta: unknown = await resposta.json().catch(() => null);
+      if (!resposta.ok) {
+        const mensagemErro =
+          typeof dadosResposta === 'object' &&
+          dadosResposta !== null &&
+          'erro' in dadosResposta &&
+          typeof dadosResposta.erro === 'string'
+            ? dadosResposta.erro
+            : 'Não foi possível gerar a proposta com o Gemini.';
+        throw new Error(mensagemErro);
+      }
+      if (!validarRespostaGemini(dadosResposta)) {
+        throw new Error('O Gemini devolveu uma proposta incompleta.');
+      }
+      proposta = comValidacao({
+        ...base,
+        ...dadosResposta,
+        frase: base.frase,
+        respostaCorreta: tipo === 'rima'
+          ? dadosResposta.respostaCorreta || undefined
+          : base.respostaCorreta,
+        prompt,
+        modelo: dadosResposta.modelo
+      });
+      mensagem = 'Proposta Gemini preparada. Revê os campos e as verificações antes de aprovar.';
+    } catch (falha) {
+      erro = falha instanceof Error
+        ? falha.message
+        : 'Não foi possível gerar a proposta com o Gemini.';
+    } finally {
+      chaveGemini = '';
+      gerando = false;
+    }
   }
 
   function guardar(aprovar = false) {
@@ -182,7 +288,7 @@
           rascunho até a aprovares. A criança nunca vê o que ainda não foi revisto.
         </p>
         <p class="pagina__nota">
-          <Icone nome="escudo" tamanho={15} /> A proposta é preparada antes da aula. Nada é enviado para fora do navegador.
+          <Icone nome="escudo" tamanho={15} /> No modo local, nada sai do navegador. Ao usar o Gemini, a palavra, a fase e as opções são enviadas ao Google.
         </p>
       </div>
     </div>
@@ -200,7 +306,7 @@
       <form class="formulario" onsubmit={gerar}>
         <div class="campo">
           <label for="crianca">Criança</label>
-          <select id="crianca" value={criancaId} onchange={(e) => escolherCrianca(e.currentTarget.value)}>
+          <select id="crianca" value={criancaId} onchange={(e) => escolherCrianca(e.currentTarget.value)} disabled={gerando}>
             {#each dados.criancas as c (c.id)}
               <option value={c.id}>{c.nome} · {c.idade} anos · fase {c.fase}</option>
             {/each}
@@ -212,7 +318,7 @@
 
         <div class="campo">
           <label for="palavra">Palavra</label>
-          <select id="palavra" bind:value={palavraId}>
+          <select id="palavra" bind:value={palavraId} disabled={gerando}>
             <optgroup label="As 28 palavras">
               {#each PALAVRAS_NUCLEARES.filter((p) => podeGerar.some((q) => q.id === p.id)) as p (p.id)}
                 <option value={p.id}>{String(p.ordem).padStart(2, '0')} · {p.palavra}</option>
@@ -238,7 +344,7 @@
         <div class="grelha">
           <div class="campo">
             <label for="fase">Fase de aprendizagem</label>
-            <select id="fase" bind:value={fase}>
+            <select id="fase" bind:value={fase} disabled={gerando}>
               {#each FASES as f (f.numero)}
                 <option value={f.numero}>{f.numero} · {f.nome}</option>
               {/each}
@@ -247,7 +353,7 @@
 
           <div class="campo">
             <label for="tipo">Tipo de atividade</label>
-            <select id="tipo" bind:value={tipo}>
+            <select id="tipo" bind:value={tipo} disabled={gerando}>
               {#each GRUPOS_TIPO as grupo (grupo.titulo)}
                 <optgroup label={grupo.titulo}>
                   {#each grupo.tipos as t (t)}
@@ -278,6 +384,7 @@
               step="1"
               bind:value={numeroOpcoes}
               aria-label="Número de opções, entre 2 e 4"
+              disabled={gerando}
             />
             <div class="escala" aria-hidden="true"><span>2</span><span>3</span><span>4</span></div>
           </div>
@@ -290,23 +397,45 @@
 
         <fieldset class="apoios-campo">
           <legend>Apoios</legend>
-          <label><input type="checkbox" bind:checked={apoios.imagem} /> Imagem visível</label>
-          <label><input type="checkbox" bind:checked={apoios.audio} /> Áudio repetível</label>
-          <label><input type="checkbox" bind:checked={apoios.silabas} /> Sílabas visíveis</label>
+          <label><input type="checkbox" bind:checked={apoios.imagem} disabled={gerando} /> Imagem visível</label>
+          <label><input type="checkbox" bind:checked={apoios.audio} disabled={gerando} /> Áudio repetível</label>
+          <label><input type="checkbox" bind:checked={apoios.silabas} disabled={gerando} /> Sílabas visíveis</label>
         </fieldset>
 
         <div class="sugestao">
-          <button type="button" class="link-botao" onclick={aplicarSugestoes}>
+          <button type="button" class="link-botao" onclick={aplicarSugestoes} disabled={gerando}>
             <Icone nome="refresh" tamanho={15} /> Sugerir apoios e opções para a fase {fase}
           </button>
         </div>
 
-        <button class="botao botao--primario botao--bloco" type="submit">
-          <Icone nome="lapis" tamanho={19} /> Gerar proposta
+        <div class="campo">
+          <label for="chave-gemini">Chave API do Gemini (opcional)</label>
+          <input
+            id="chave-gemini"
+            type="password"
+            autocomplete="off"
+            bind:value={chaveGemini}
+            disabled={!MODO_SERVIDOR || gerando}
+            placeholder={MODO_SERVIDOR ? 'Introduz a tua chave para usar o Gemini' : 'Disponível na versão com servidor'}
+          />
+          {#if MODO_SERVIDOR}
+            <p class="campo__ajuda">
+              Usada apenas neste pedido e apagada ao terminar. O nome e a idade da criança não são enviados.
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Obter chave no Google AI Studio</a>
+            </p>
+          {:else}
+            <p class="campo__ajuda">
+              A geração Gemini requer a versão com servidor. Sem chave, podes continuar a usar a proposta local.
+            </p>
+          {/if}
+        </div>
+
+        <button class="botao botao--primario botao--bloco" type="submit" disabled={gerando}>
+          <Icone nome="lapis" tamanho={19} /> {gerando ? 'A gerar com Gemini…' : 'Gerar proposta'}
         </button>
 
         <p class="nota-ia">
-          {MODELO_IA}
+          {chaveGemini.trim() ? 'A proposta será gerada pelo Google Gemini e validada localmente.' : MODELO_IA}
         </p>
       </form>
     </section>
@@ -315,10 +444,14 @@
       {#if !proposta}
         <div class="espera">
           <span class="espera__icone" aria-hidden="true"><Icone nome="lapis" tamanho={30} /></span>
-          <h2 id="resultado-titulo">A proposta aparece aqui</h2>
+          <h2 id="resultado-titulo">{gerando ? 'A aguardar resposta do Gemini' : 'A proposta aparece aqui'}</h2>
+          {#if erro}
+            <p class="aviso aviso--erro" role="alert"><Icone nome="alerta" tamanho={19} /> {erro}</p>
+          {/if}
           <p>
-            Escolhe a criança, a palavra, a fase e o tipo. A aplicação devolve uma proposta com
-            opções, frase, feedback e seis verificações.
+            {gerando
+              ? 'A chave é enviada apenas ao servidor para este pedido. O nome e a idade da criança foram removidos do prompt.'
+              : 'Escolhe a criança, a palavra, a fase e o tipo. A aplicação devolve uma proposta com opções, frase, feedback e seis verificações.'}
           </p>
           <div class="espera__lista">
             <span><Icone nome="check" tamanho={16} /> Ortografia e sílabas</span>

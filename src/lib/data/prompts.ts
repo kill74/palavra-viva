@@ -1,16 +1,15 @@
 /**
  * Textos do "prompt" apresentado no estúdio de criação.
  *
- * Não há chamada a um modelo externo: o que aqui chamamos de IA é uma
- * composição determinística a partir do léxico validado. O prompt existe para
- * tornar explícito o pedido pedagógico e para ficar registado em cada recurso.
+ * O pedido pode ser enviado ao Gemini no modo servidor; sem chave, a aplicação
+ * mantém a proposta local baseada no léxico validado.
  */
 import type { Apoios, Crianca, Fase, TipoAtividade } from './tipos';
 import { NOMES_FASE, NOMES_TIPO } from './tipos';
 import { porId } from './palavras';
 
 export const MODELO_IA =
-  'Recursos preparados com apoio de IA generativa; composição e validação locais, sem chamadas a APIs em tempo de execução.';
+  'Proposta local baseada no léxico validado. No modo servidor, podes gerar opções e feedback com o Gemini.';
 
 type Pedido = {
   palavra: string;
