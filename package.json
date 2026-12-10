@@ -7,7 +7,7 @@
     "#lib/*": "./src/lib/*"
   },
   "dependencies": {
-    "@noble/hashes": "2.4.0",
+    "@noble/hashes": "2.5.0",
     "@sveltejs/adapter-node": "6.0.6",
     "nodemailer": "^10.6.2"
   },
